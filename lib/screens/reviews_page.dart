@@ -6,9 +6,7 @@ class ReviewsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Ulasan & Rating'),
-      ),
+      appBar: AppBar(title: const Text('Ulasan & Rating')),
       body: const Center(
         child: Text(
           'Halaman Modul Ulasan & Rating',

@@ -6,9 +6,7 @@ class PantryTrackerPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Pantry Tracker'),
-      ),
+      appBar: AppBar(title: const Text('Pantry Tracker')),
       body: const Center(
         child: Text(
           'Halaman Modul Pantry Tracker',

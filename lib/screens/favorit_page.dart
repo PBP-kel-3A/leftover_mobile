@@ -6,9 +6,7 @@ class FavoritPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Favorit'),
-      ),
+      appBar: AppBar(title: const Text('Favorit')),
       body: const Center(
         child: Text(
           'Halaman Modul Favorit',

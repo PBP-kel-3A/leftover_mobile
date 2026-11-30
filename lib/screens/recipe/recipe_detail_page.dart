@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/recipe.dart';
+import 'package:leftover_mobile/widgets/review_section.dart';
 
 class RecipeDetailPage extends StatelessWidget {
   const RecipeDetailPage({super.key, required this.recipe});
@@ -132,6 +133,8 @@ class RecipeDetailPage extends StatelessWidget {
                         decoration: TextDecoration.underline,
                       ),
                     ),
+                    if (recipe.id != null)
+                      ReviewSection(recipeId: recipe.id!),
                 ],
               ),
             ),

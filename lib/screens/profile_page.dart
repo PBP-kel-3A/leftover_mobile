@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -15,14 +16,25 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   bool _isLoggingOut = false;
   bool _showRegister = false;
+  bool _forceLoggedOut = false;
 
   Future<void> _handleLogout(CookieRequest request) async {
     setState(() => _isLoggingOut = true);
+
     try {
       final response = await request.logout(logoutUrl);
+
+      await AuthStorage.clearAuth();
+
       if (!mounted) return;
 
+      setState(() {
+        _showRegister = false;
+        _forceLoggedOut = true;
+      });
+
       final message = response['message'] ?? 'Logout berhasil!';
+
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -31,9 +43,9 @@ class _ProfilePageState extends State<ProfilePage> {
             backgroundColor: const Color(0xFF264736),
           ),
         );
-      setState(() => _showRegister = false);
     } catch (e) {
       if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Gagal logout: $e'),
@@ -41,7 +53,9 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _isLoggingOut = false);
+      if (mounted) {
+        setState(() => _isLoggingOut = false);
+      }
     }
   }
 
@@ -49,7 +63,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final request = context.watch<CookieRequest>();
 
-    if (!request.loggedIn) {
+    if (!request.loggedIn || _forceLoggedOut) {
       if (_showRegister) {
         return RegisterPage(
           onRegisterSuccess: () => setState(() => _showRegister = false),
@@ -57,7 +71,9 @@ class _ProfilePageState extends State<ProfilePage> {
         );
       }
       return LoginPage(
-        onLoginSuccess: () => setState(() {}),
+        onLoginSuccess: () => setState(() {
+          _forceLoggedOut = false;
+        }),
         onSwitchToRegister: () => setState(() => _showRegister = true),
       );
     }
@@ -96,8 +112,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 width: 200,
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed:
-                      _isLoggingOut ? null : () => _handleLogout(request),
+                  onPressed: _isLoggingOut
+                      ? null
+                      : () => _handleLogout(request),
                   icon: _isLoggingOut
                       ? const SizedBox(
                           height: 18,

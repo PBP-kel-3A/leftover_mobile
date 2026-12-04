@@ -135,7 +135,6 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Katalog Resep')),
       body: Column(
         children: [
           // Search and filter section

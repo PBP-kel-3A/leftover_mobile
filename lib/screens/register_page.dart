@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -8,11 +9,7 @@ class RegisterPage extends StatefulWidget {
   final VoidCallback? onRegisterSuccess;
   final VoidCallback? onSwitchToLogin;
 
-  const RegisterPage({
-    super.key,
-    this.onRegisterSuccess,
-    this.onSwitchToLogin,
-  });
+  const RegisterPage({super.key, this.onRegisterSuccess, this.onSwitchToLogin});
 
   @override
   State<RegisterPage> createState() => _RegisterPageState();
@@ -52,10 +49,13 @@ class _RegisterPageState extends State<RegisterPage> {
 
       if (!mounted) return;
 
-      final isSuccess = response['status'] == 'success' ||
+      final isSuccess =
+          response['status'] == 'success' ||
           response['status'] == true ||
-          response['message']?.toString().toLowerCase().contains('berhasil') == true ||
-          response['message']?.toString().toLowerCase().contains('created') == true;
+          response['message']?.toString().toLowerCase().contains('berhasil') ==
+              true ||
+          response['message']?.toString().toLowerCase().contains('created') ==
+              true;
 
       if (isSuccess) {
         ScaffoldMessenger.of(context)
@@ -117,14 +117,14 @@ class _RegisterPageState extends State<RegisterPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 400),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: const Color(0xFF15281E),
-                    width: 3,
-                  ),
+                  border: Border.all(color: const Color(0xFF15281E), width: 3),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.12),
@@ -186,8 +186,8 @@ class _RegisterPageState extends State<RegisterPage> {
                         ),
                         validator: (value) =>
                             (value == null || value.trim().isEmpty)
-                                ? 'Username wajib diisi'
-                                : null,
+                            ? 'Username wajib diisi'
+                            : null,
                       ),
                       const SizedBox(height: 16),
 

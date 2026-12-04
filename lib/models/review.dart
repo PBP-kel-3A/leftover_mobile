@@ -5,10 +5,7 @@ class ReviewImage {
   ReviewImage({required this.id, required this.image});
 
   factory ReviewImage.fromJson(Map<String, dynamic> json) {
-    return ReviewImage(
-      id: json['id'] as int,
-      image: json['image'] as String,
-    );
+    return ReviewImage(id: json['id'] as int, image: json['image'] as String);
   }
 }
 

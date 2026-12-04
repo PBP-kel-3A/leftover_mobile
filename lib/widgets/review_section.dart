@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -33,7 +34,9 @@ class _ReviewSectionState extends State<ReviewSection> {
     });
 
     try {
-      final response = await request.get('$reviewsUrl?recipe=${widget.recipeId}');
+      final response = await request.get(
+        '$reviewsUrl?recipe=${widget.recipeId}',
+      );
       if (!mounted) return;
 
       if (response is List) {
@@ -83,11 +86,14 @@ class _ReviewSectionState extends State<ReviewSection> {
                       final star = index + 1;
                       return IconButton(
                         icon: Icon(
-                          star <= selectedRating ? Icons.star : Icons.star_border,
+                          star <= selectedRating
+                              ? Icons.star
+                              : Icons.star_border,
                           color: Colors.amber,
                           size: 32,
                         ),
-                        onPressed: () => setDialogState(() => selectedRating = star),
+                        onPressed: () =>
+                            setDialogState(() => selectedRating = star),
                       );
                     }),
                   ),
@@ -106,7 +112,9 @@ class _ReviewSectionState extends State<ReviewSection> {
               ),
               actions: [
                 TextButton(
-                  onPressed: isSubmitting ? null : () => Navigator.pop(dialogContext),
+                  onPressed: isSubmitting
+                      ? null
+                      : () => Navigator.pop(dialogContext),
                   child: const Text('Batal'),
                 ),
                 ElevatedButton(
@@ -130,7 +138,9 @@ class _ReviewSectionState extends State<ReviewSection> {
                           } catch (e) {
                             if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(content: Text('Gagal mengirim ulasan: $e')),
+                                SnackBar(
+                                  content: Text('Gagal mengirim ulasan: $e'),
+                                ),
                               );
                             }
                           } finally {
@@ -166,7 +176,8 @@ class _ReviewSectionState extends State<ReviewSection> {
   Widget build(BuildContext context) {
     final avgRating = _reviews.isEmpty
         ? 0.0
-        : _reviews.map((r) => r.rating).reduce((a, b) => a + b) / _reviews.length;
+        : _reviews.map((r) => r.rating).reduce((a, b) => a + b) /
+              _reviews.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

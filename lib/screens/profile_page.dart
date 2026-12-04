@@ -24,25 +24,28 @@ class _ProfilePageState extends State<ProfilePage> {
     try {
       final response = await request.logout(logoutUrl);
 
+      // Bersihkan token dan informasi akun yang tersimpan.
       await AuthStorage.clearAuth();
 
       if (!mounted) return;
 
       setState(() {
-        _showRegister = false;
         _forceLoggedOut = true;
+        _showRegister = false;
       });
-
-      final message = response['message'] ?? 'Logout berhasil!';
 
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(
-            content: Text(message),
+            content: Text(response['message'] ?? 'Logout berhasil!'),
             backgroundColor: const Color(0xFF264736),
           ),
         );
+
+      setState(() {
+        _showRegister = false;
+      });
     } catch (e) {
       if (!mounted) return;
 

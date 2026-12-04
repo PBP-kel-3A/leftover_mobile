@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-
 import 'recipe/katalog_resep_page.dart';
 import 'pantry_tracker_page.dart';
 import 'shopping_list_page.dart';
 import 'favorit_page.dart';
-import 'profile_page.dart'; // <-- ganti reviews_page.dart
+import 'profile_page.dart';
 
 class MainScreen extends StatefulWidget {
   final int initialIndex;

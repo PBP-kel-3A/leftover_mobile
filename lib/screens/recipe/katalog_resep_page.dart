@@ -3,6 +3,7 @@ import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/screens/recipe/recipe_detail_page.dart';
 import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 
 class KatalogResepPage extends StatefulWidget {
   const KatalogResepPage({super.key});
@@ -27,10 +28,27 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   static const Color _primaryGreen = Color(0xFF315D47);
   static const Color _darkRed = Color(0xFF811D10);
 
+  String? _token;
+  bool _isLoggedIn = false;
+  bool _isLoadingAuth = true;
+
+  Future<void> _loadAuthData() async {
+    final token = await AuthStorage.getToken();
+
+    if (!mounted) return;
+
+    setState(() {
+      _token = token;
+      _isLoggedIn = token != null && token.isNotEmpty;
+      _isLoadingAuth = false;
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _recipesFuture = _loadInitialRecipes();
+    _loadAuthData();
   }
 
   /// Loads the initial recipes and extracts available categories.
@@ -114,9 +132,16 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   }
 
   Future<void> _openCreateRecipePage() async {
+    if (!_isLoggedIn || _token == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to create a recipe.')),
+      );
+      return;
+    }
+
     final result = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (context) => const CreateRecipePage()),
+      MaterialPageRoute(builder: (context) => CreateRecipePage(token: _token)),
     );
 
     if (result == true && mounted) {
@@ -177,7 +202,7 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openCreateRecipePage,
+        onPressed: _isLoadingAuth ? null : _openCreateRecipePage,
         backgroundColor: _primaryGreen,
         foregroundColor: Colors.white,
         icon: const Icon(Icons.add),
@@ -419,13 +444,17 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {
-          Navigator.push(
+        onTap: () async {
+          final result = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
               builder: (context) => RecipeDetailPage(recipe: recipe),
             ),
           );
+
+          if (result == true && mounted) {
+            await _reloadRecipes();
+          }
         },
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

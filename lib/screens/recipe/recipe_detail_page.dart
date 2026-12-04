@@ -1,145 +1,323 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/recipe.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
+import 'package:leftover_mobile/services/recipe/recipe_service.dart';
+import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
 import 'package:leftover_mobile/widgets/review_section.dart';
 
-class RecipeDetailPage extends StatelessWidget {
+class RecipeDetailPage extends StatefulWidget {
   const RecipeDetailPage({super.key, required this.recipe});
 
   final Recipe recipe;
 
   @override
+  State<RecipeDetailPage> createState() => _RecipeDetailPageState();
+}
+
+class _RecipeDetailPageState extends State<RecipeDetailPage> {
+  final RecipeService _recipeService = RecipeService();
+
+  String? _token;
+  bool _canManageRecipe = false;
+  bool _isLoadingAuth = true;
+  bool _isDeleting = false;
+
+  Recipe get recipe => widget.recipe;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAuthData();
+  }
+
+  Future<void> _loadAuthData() async {
+    final token = await AuthStorage.getToken();
+    final isStaff = await AuthStorage.isStaff();
+    final isSuperuser = await AuthStorage.isSuperuser();
+
+    if (!mounted) return;
+
+    setState(() {
+      _token = token;
+      _canManageRecipe = isStaff || isSuperuser;
+      _isLoadingAuth = false;
+    });
+  }
+
+  Future<void> _editRecipe() async {
+    if (_token == null || recipe.id == null) return;
+
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CreateRecipePage(token: _token, recipe: recipe),
+      ),
+    );
+
+    if (result == true && mounted) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  Future<void> _deleteRecipe() async {
+    if (_token == null || recipe.id == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete Recipe'),
+        content: Text('Are you sure you want to delete "${recipe.name}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Yes, Delete'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red.shade700,
+              foregroundColor: Colors.white,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() {
+      _isDeleting = true;
+    });
+
+    try {
+      await _recipeService.deleteRecipe(id: recipe.id!, token: _token!);
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Recipe deleted successfully!'),
+          backgroundColor: Color(0xFF315D47),
+        ),
+      );
+
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _isDeleting = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to delete recipe: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _recipeService.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Detail Resep')),
-      body: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Recipe Image
-            if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
-              Image.network(
-                recipe.imageUrl!,
-                width: double.infinity,
-                height: 250,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox(
+      body: Stack(
+        children: [
+          SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
+                  Image.network(
+                    recipe.imageUrl!,
+                    width: double.infinity,
                     height: 250,
-                    child: Center(
-                      child: Icon(Icons.broken_image_outlined, size: 56),
-                    ),
-                  );
-                },
-              ),
-
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Recipe Name
-                  Text(
-                    recipe.name,
-                    style: const TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Recipe Information
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (recipe.category != null)
-                        _InfoChip(
-                          icon: Icons.restaurant,
-                          label: recipe.category!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const SizedBox(
+                        height: 250,
+                        child: Center(
+                          child: Icon(Icons.broken_image_outlined, size: 56),
                         ),
-                      if (recipe.area != null)
-                        _InfoChip(icon: Icons.public, label: recipe.area!),
-                      if (recipe.country != null)
-                        _InfoChip(icon: Icons.flag, label: recipe.country!),
-                    ],
+                      );
+                    },
                   ),
 
-                  const SizedBox(height: 28),
+                Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        recipe.name,
+                        style: const TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
 
-                  // Ingredients Section
-                  const Text(
-                    'Ingredients',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
+                      const SizedBox(height: 16),
 
-                  const SizedBox(height: 12),
-
-                  if (recipe.ingredients.isEmpty)
-                    const Text('No ingredients available.')
-                  else
-                    ...recipe.ingredients.map(
-                      (ingredient) => Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Icon(
-                              Icons.check_circle_outline,
-                              size: 20,
-                              color: Color(0xFF315D47),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          if (recipe.category != null)
+                            _InfoChip(
+                              icon: Icons.restaurant,
+                              label: recipe.category!,
                             ),
-                            const SizedBox(width: 10),
+                          if (recipe.area != null)
+                            _InfoChip(icon: Icons.public, label: recipe.area!),
+                          if (recipe.country != null)
+                            _InfoChip(icon: Icons.flag, label: recipe.country!),
+                        ],
+                      ),
+
+                      // Admin / Staff Recipe Actions
+                      if (!_isLoadingAuth && _canManageRecipe) ...[
+                        const SizedBox(height: 24),
+
+                        Row(
+                          children: [
                             Expanded(
-                              child: Text(
-                                ingredient.measure == null ||
-                                        ingredient.measure!.isEmpty
-                                    ? ingredient.name
-                                    : '${ingredient.name} - ${ingredient.measure}',
-                                style: const TextStyle(fontSize: 15),
+                              child: SizedBox(
+                                height: 48,
+                                child: ElevatedButton.icon(
+                                  onPressed: _isDeleting ? null : _editRecipe,
+                                  icon: const Icon(Icons.edit_outlined),
+                                  label: const Text('Edit Recipe'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFF315D47),
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                            const SizedBox(width: 12),
+
+                            Expanded(
+                              child: SizedBox(
+                                height: 48,
+                                child: ElevatedButton.icon(
+                                  onPressed: _isDeleting ? null : _deleteRecipe,
+                                  icon: const Icon(Icons.delete_outline),
+                                  label: const Text('Delete Recipe'),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red.shade700,
+                                    foregroundColor: Colors.white,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
                         ),
+                      ],
+
+                      const SizedBox(height: 28),
+
+                      const Text(
+                        'Ingredients',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
 
-                  const SizedBox(height: 28),
+                      const SizedBox(height: 12),
 
-                  // Instructions Section
-                  const Text(
-                    'Instructions',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
+                      if (recipe.ingredients.isEmpty)
+                        const Text('No ingredients available.')
+                      else
+                        ...recipe.ingredients.map(
+                          (ingredient) => Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Icon(
+                                  Icons.check_circle_outline,
+                                  size: 20,
+                                  color: Color(0xFF315D47),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    ingredient.measure == null ||
+                                            ingredient.measure!.isEmpty
+                                        ? ingredient.name
+                                        : '${ingredient.name} - ${ingredient.measure}',
+                                    style: const TextStyle(fontSize: 15),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
 
-                  const SizedBox(height: 12),
+                      const SizedBox(height: 28),
 
-                  Text(
-                    recipe.instructions == null || recipe.instructions!.isEmpty
-                        ? 'No instructions available.'
-                        : recipe.instructions!,
-                    style: const TextStyle(fontSize: 15, height: 1.6),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // YouTube Link
-                  if (recipe.youtubeUrl != null &&
-                      recipe.youtubeUrl!.isNotEmpty)
-                    SelectableText(
-                      'YouTube: ${recipe.youtubeUrl}',
-                      style: const TextStyle(
-                        color: Color(0xFF315D47),
-                        decoration: TextDecoration.underline,
+                      const Text(
+                        'Instructions',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    if (recipe.id != null)
-                      ReviewSection(recipeId: recipe.id!),
-                ],
-              ),
+
+                      const SizedBox(height: 12),
+
+                      Text(
+                        recipe.instructions == null ||
+                                recipe.instructions!.isEmpty
+                            ? 'No instructions available.'
+                            : recipe.instructions!,
+                        style: const TextStyle(fontSize: 15, height: 1.6),
+                      ),
+
+                      const SizedBox(height: 28),
+
+                      if (recipe.youtubeUrl != null &&
+                          recipe.youtubeUrl!.isNotEmpty)
+                        SelectableText(
+                          'YouTube: ${recipe.youtubeUrl}',
+                          style: const TextStyle(
+                            color: Color(0xFF315D47),
+                            decoration: TextDecoration.underline,
+                          ),
+                        ),
+
+                      if (recipe.id != null)
+                        ReviewSection(recipeId: recipe.id!),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+
+          if (_isDeleting)
+            Container(
+              color: Colors.black26,
+              child: const Center(child: CircularProgressIndicator()),
+            ),
+        ],
       ),
     );
   }

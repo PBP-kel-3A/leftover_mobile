@@ -77,6 +77,15 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  Future<dynamic> delete(String path, {Map<String, String>? headers}) async {
+    final response = await _client.delete(
+      _uri(path),
+      headers: {'Accept': 'application/json', ...?headers},
+    );
+
+    return _processResponse(response);
+  }
+
   dynamic _processResponse(http.Response response) {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(response.statusCode, response.body);

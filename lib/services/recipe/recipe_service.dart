@@ -84,6 +84,14 @@ class RecipeService {
     return Recipe.fromJson(decoded);
   }
 
+  /// Deletes an existing recipe.
+  Future<void> deleteRecipe({required int id, required String token}) async {
+    await _apiClient.delete(
+      '/api/recipes/$id/',
+      headers: {'Authorization': 'Token $token'},
+    );
+  }
+
   void close() {
     _apiClient.close();
   }

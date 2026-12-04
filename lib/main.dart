@@ -13,7 +13,7 @@ class LeftOverApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Provider(
+    return Provider<CookieRequest>(
       create: (_) => CookieRequest(),
       child: MaterialApp(
         title: 'LeftOver',

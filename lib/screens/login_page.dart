@@ -4,16 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/screens/main_screen.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback? onLoginSuccess;
   final VoidCallback? onSwitchToRegister;
 
-  const LoginPage({
-    super.key,
-    this.onLoginSuccess,
-    this.onSwitchToRegister,
-  });
+  const LoginPage({super.key, this.onLoginSuccess, this.onSwitchToRegister});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -39,19 +36,33 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _isLoading = true);
 
     try {
-      final response = await request.login(
-        loginUrl,
-        {
-          'username': _usernameController.text.trim(),
-          'password': _passwordController.text,
-        },
-      );
+      final response = await request.login(loginUrl, {
+        'username': _usernameController.text.trim(),
+        'password': _passwordController.text,
+      });
 
       if (!mounted) return;
 
       if (request.loggedIn) {
+        final token = response['token']?.toString();
+
+        if (token == null || token.isEmpty) {
+          throw Exception('Token tidak ditemukan pada respons login.');
+        }
+
+        final uname =
+            response['username']?.toString() ?? _usernameController.text;
+
+        await AuthStorage.saveAuth(
+          token: token,
+          username: uname,
+          isSuperuser: response['is_superuser'] == true,
+          isStaff: response['is_staff'] == true,
+        );
+
+        if (!mounted) return;
+
         final message = response['message'] ?? 'Login berhasil!';
-        final uname = response['username'] ?? _usernameController.text;
 
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
@@ -73,7 +84,9 @@ class _LoginPageState extends State<LoginPage> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(response['message'] ?? 'Username atau password salah.'),
+            content: Text(
+              response['message'] ?? 'Username atau password salah.',
+            ),
             backgroundColor: const Color(0xFF7A1A0F),
           ),
         );
@@ -112,14 +125,14 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 400),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: const Color(0xFF15281E),
-                    width: 3,
-                  ),
+                  border: Border.all(color: const Color(0xFF15281E), width: 3),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.12),
@@ -181,8 +194,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         validator: (value) =>
                             (value == null || value.trim().isEmpty)
-                                ? 'Username wajib diisi'
-                                : null,
+                            ? 'Username wajib diisi'
+                            : null,
                       ),
                       const SizedBox(height: 18),
 
@@ -223,10 +236,9 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
-                        validator: (value) =>
-                            (value == null || value.isEmpty)
-                                ? 'Password wajib diisi'
-                                : null,
+                        validator: (value) => (value == null || value.isEmpty)
+                            ? 'Password wajib diisi'
+                            : null,
                       ),
                       const SizedBox(height: 24),
 
@@ -234,8 +246,9 @@ class _LoginPageState extends State<LoginPage> {
                       SizedBox(
                         height: 48,
                         child: ElevatedButton(
-                          onPressed:
-                              _isLoading ? null : () => _handleLogin(request),
+                          onPressed: _isLoading
+                              ? null
+                              : () => _handleLogin(request),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF335F49),
                             foregroundColor: Colors.white,

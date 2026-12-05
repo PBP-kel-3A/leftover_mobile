@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
+import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -14,47 +13,161 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  bool _isLoggingOut = false;
-  bool _showRegister = false;
-  bool _forceLoggedOut = false;
+  final ApiClient _apiClient = ApiClient();
 
-  Future<void> _handleLogout(CookieRequest request) async {
+  bool _isLoading = true;
+  bool _isLoggingOut = false;
+  bool _isLoggedIn = false;
+  bool _showRegister = false;
+
+  String _username = '';
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfile();
+  }
+
+  @override
+  void dispose() {
+    _apiClient.close();
+    super.dispose();
+  }
+
+  // Validate the stored token and retrieve account information.
+  Future<void> _loadProfile() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final token = await AuthStorage.getToken();
+
+      if (!mounted) return;
+
+      if (token == null || token.trim().isEmpty) {
+        setState(() {
+          _isLoggedIn = false;
+          _username = '';
+        });
+        return;
+      }
+
+      final response = await _apiClient.get(mePath, authenticated: true);
+
+      if (!mounted) return;
+
+      if (response is! Map<String, dynamic> ||
+          response['status'] != true ||
+          response['user_id'] is! int ||
+          response['username'] is! String) {
+        throw const FormatException('Invalid account information.');
+      }
+
+      await AuthStorage.saveAuth(
+        token: token,
+        username: response['username'] as String,
+        userId: response['user_id'] as int,
+        isSuperuser: response['is_superuser'] == true,
+        isStaff: response['is_staff'] == true,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        _username = response['username'] as String;
+        _isLoggedIn = true;
+        _showRegister = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+
+      if (e.statusCode == 401) {
+        try {
+          await AuthStorage.clearAuth();
+
+          if (!mounted) return;
+
+          setState(() {
+            _isLoggedIn = false;
+            _username = '';
+            _showRegister = false;
+          });
+        } catch (_) {
+          if (!mounted) return;
+
+          setState(() {
+            _errorMessage = 'Unable to clear your session. Please try again.';
+          });
+        }
+      } else {
+        setState(() {
+          _errorMessage = 'Unable to load your profile. Please try again.';
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _errorMessage = 'Unable to load your profile. Please try again.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  // Revoke the authentication token and clear local account data.
+  Future<void> _handleLogout() async {
+    if (_isLoggingOut) return;
+
     setState(() => _isLoggingOut = true);
 
     try {
-      final response = await request.logout(logoutUrl);
+      try {
+        await _apiClient.post(logoutPath, authenticated: true);
+      } on ApiException catch (e) {
+        // An invalid token has already lost server access.
+        if (e.statusCode != 401) {
+          rethrow;
+        }
+      }
 
-      // Bersihkan token dan informasi akun yang tersimpan.
       await AuthStorage.clearAuth();
 
       if (!mounted) return;
 
       setState(() {
-        _forceLoggedOut = true;
+        _isLoggedIn = false;
         _showRegister = false;
+        _username = '';
+        _errorMessage = null;
       });
 
       ScaffoldMessenger.of(context)
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          SnackBar(
-            content: Text(response['message'] ?? 'Logout berhasil!'),
-            backgroundColor: const Color(0xFF264736),
+          const SnackBar(
+            content: Text('Logged out successfully!'),
+            backgroundColor: Color(0xFF264736),
           ),
         );
-
-      setState(() {
-        _showRegister = false;
-      });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal logout: $e'),
-          backgroundColor: const Color(0xFF7A1A0F),
-        ),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Unable to log out. Please try again.'),
+            backgroundColor: Color(0xFF7A1A0F),
+          ),
+        );
     } finally {
       if (mounted) {
         setState(() => _isLoggingOut = false);
@@ -64,27 +177,70 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
-    final request = context.watch<CookieRequest>();
-
-    if (!request.loggedIn || _forceLoggedOut) {
-      if (_showRegister) {
-        return RegisterPage(
-          onRegisterSuccess: () => setState(() => _showRegister = false),
-          onSwitchToLogin: () => setState(() => _showRegister = false),
-        );
-      }
-      return LoginPage(
-        onLoginSuccess: () => setState(() {
-          _forceLoggedOut = false;
-        }),
-        onSwitchToRegister: () => setState(() => _showRegister = true),
+    // Loading state
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CircularProgressIndicator(color: Color(0xFF335F49)),
+        ),
       );
     }
 
-    final username = request.jsonData['username'] ?? 'User LeftOver';
+    // Network or server error state
+    if (_errorMessage != null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Profile')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.error_outline,
+                  size: 48,
+                  color: Color(0xFF7A1A0F),
+                ),
+                const SizedBox(height: 16),
+                Text(_errorMessage!, textAlign: TextAlign.center),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _loadProfile,
+                  child: const Text('Try Again'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
 
+    // Unauthenticated state
+    if (!_isLoggedIn) {
+      if (_showRegister) {
+        return RegisterPage(
+          onRegisterSuccess: () {
+            setState(() => _showRegister = false);
+          },
+          onSwitchToLogin: () {
+            setState(() => _showRegister = false);
+          },
+        );
+      }
+
+      return LoginPage(
+        onLoginSuccess: () {
+          _loadProfile();
+        },
+        onSwitchToRegister: () {
+          setState(() => _showRegister = true);
+        },
+      );
+    }
+
+    // Authenticated profile
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: AppBar(title: const Text('Profile')),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24.0),
@@ -98,7 +254,7 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 16),
               Text(
-                username,
+                _username,
                 style: const TextStyle(
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -107,7 +263,8 @@ class _ProfilePageState extends State<ProfilePage> {
               ),
               const SizedBox(height: 6),
               const Text(
-                'Sudah masuk ke akun LeftOver',
+                'You are logged in to your LeftOver account.',
+                textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 13, color: Color(0xFF71655F)),
               ),
               const SizedBox(height: 28),
@@ -115,9 +272,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 width: 200,
                 height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: _isLoggingOut
-                      ? null
-                      : () => _handleLogout(request),
+                  onPressed: _isLoggingOut ? null : _handleLogout,
                   icon: _isLoggingOut
                       ? const SizedBox(
                           height: 18,
@@ -128,7 +283,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         )
                       : const Icon(Icons.logout),
-                  label: const Text('Logout'),
+                  label: Text(_isLoggingOut ? 'Logging out...' : 'Logout'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF7A1A0F),
                     foregroundColor: Colors.white,

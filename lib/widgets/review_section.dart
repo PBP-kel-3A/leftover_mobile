@@ -1,8 +1,7 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
+import 'package:leftover_mobile/screens/login_page.dart';
+import 'package:leftover_mobile/services/api_client.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/models/review.dart';
 
@@ -16,6 +15,9 @@ class ReviewSection extends StatefulWidget {
 }
 
 class _ReviewSectionState extends State<ReviewSection> {
+  final ApiClient _api = ApiClient();
+  int? _currentUserId;
+  bool _mutating = false;
   List<Review> _reviews = [];
   bool _isLoading = true;
   String? _error;
@@ -23,34 +25,83 @@ class _ReviewSectionState extends State<ReviewSection> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _fetchReviews());
+    _fetchReviews();
+  }
+
+  @override
+  void dispose() {
+    _api.close();
+    super.dispose();
   }
 
   Future<void> _fetchReviews() async {
-    final request = context.read<CookieRequest>();
+    if (!mounted) return;
     setState(() {
       _isLoading = true;
       _error = null;
     });
-
     try {
-      final response =
-          await request.get('$reviewsUrl?recipe=${widget.recipeId}');
-      if (!mounted) return;
-
-      if (response is List) {
-        setState(() {
-          _reviews = response
-              .map((item) => Review.fromJson(item as Map<String, dynamic>))
-              .toList();
-        });
+      final token = await AuthStorage.getToken();
+      final userId = token == null || token.isEmpty
+          ? null
+          : await AuthStorage.getUserId();
+      final response = await _api.get(
+        reviewsPath,
+        queryParameters: {'recipe': widget.recipeId.toString()},
+      );
+      if (response is! List) {
+        throw const FormatException();
       }
-    } catch (e) {
+      final reviews = response
+          .map((item) => Review.fromJson(item as Map<String, dynamic>))
+          .toList();
       if (!mounted) return;
-      setState(() => _error = 'Failed to load reviews: $e');
+      setState(() {
+        _currentUserId = userId;
+        _reviews = reviews;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Failed to load reviews. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  void _notify(String message, {bool success = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: success
+            ? const Color(0xFF264736)
+            : const Color(0xFF7A1A0F),
+      ),
+    );
+  }
+
+  String _failure(Object error) {
+    if (error is ApiException) {
+      switch (error.statusCode) {
+        case 401:
+          return 'Your session is invalid. Please log in again from Profile.';
+        case 403:
+          return 'You do not have permission to change this review.';
+        case 404:
+          return 'This review or recipe is no longer available.';
+        case 400:
+          if (error.message.contains('already reviewed')) {
+            return 'You have already reviewed this recipe.';
+          }
+          return 'Invalid review. Please check your input.';
+        case 408:
+          return 'Connection timed out. Refresh reviews before trying again.';
+        case 0:
+          return 'Unable to connect to the server.';
+      }
+    }
+    return 'Unable to complete the request. Please try again.';
   }
 
   void _showImagePreview(String imageUrl) {
@@ -69,7 +120,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                 child: Image.network(
                   imageUrl,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Padding(
+                  errorBuilder: (_, _, _) => const Padding(
                     padding: EdgeInsets.all(32),
                     child: Icon(
                       Icons.broken_image_outlined,
@@ -91,224 +142,118 @@ class _ReviewSectionState extends State<ReviewSection> {
   }
 
   Future<void> _showReviewFormDialog({Review? existingReview}) async {
-    final request = context.read<CookieRequest>();
-    if (!request.loggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please log in from the Profile tab to write a review.'),
-          backgroundColor: Color(0xFF7A1A0F),
-        ),
-      );
+    if (_mutating || _isLoading) return;
+    if (_currentUserId == null) {
+      setState(() => _mutating = true);
+      try {
+        final loggedIn = await Navigator.of(context).push<bool>(
+          MaterialPageRoute<bool>(
+            builder: (routeContext) => LoginPage(
+              onLoginSuccess: () => Navigator.of(routeContext).pop(true),
+            ),
+          ),
+        );
+        if (!mounted || loggedIn != true) return;
+        await _fetchReviews();
+        if (!mounted || _currentUserId == null || _error != null) return;
+      } finally {
+        if (mounted) setState(() => _mutating = false);
+      }
+      if (!mounted || _currentUserId == null || _error != null) return;
+    }
+    if (existingReview != null && existingReview.user != _currentUserId) {
       return;
     }
-
-    final isEdit = existingReview != null;
-    int selectedRating = existingReview?.rating ?? 5;
-    final commentController =
-        TextEditingController(text: existingReview?.comment ?? '');
-    bool isSubmitting = false;
-
-    await showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: Text(isEdit ? 'Edit Review' : 'Write a Review'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: List.generate(5, (index) {
-                      final star = index + 1;
-                      return IconButton(
-                        icon: Icon(
-                          star <= selectedRating
-                              ? Icons.star
-                              : Icons.star_border,
-                          color: Colors.amber,
-                          size: 32,
-                        ),
-                        onPressed: () =>
-                            setDialogState(() => selectedRating = star),
-                      );
-                    }),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: commentController,
-                    maxLines: 3,
-                    decoration: InputDecoration(
-                      hintText: 'Share your cooking experience...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed:
-                      isSubmitting ? null : () => Navigator.pop(dialogContext),
-                  child: const Text('Cancel'),
-                ),
-                ElevatedButton(
-                  onPressed: isSubmitting
-                      ? null
-                      : () async {
-                          setDialogState(() => isSubmitting = true);
-                          try {
-                            if (isEdit) {
-                              final res = await request.postJson(
-                                '$reviewsUrl${existingReview.id}/edit/',
-                                jsonEncode({
-                                  'rating': selectedRating,
-                                  'comment': commentController.text.trim(),
-                                }),
-                              );
-                              if (res is Map && res.containsKey('detail')) {
-                                throw Exception(res['detail'].toString());
-                              }
-                            } else {
-                              final res = await request.postJson(
-                                reviewsUrl,
-                                jsonEncode({
-                                  'recipe': widget.recipeId,
-                                  'rating': selectedRating,
-                                  'comment': commentController.text.trim(),
-                                }),
-                              );
-                              if (res is Map && !res.containsKey('id')) {
-                                final errorMsg = res['detail'] ??
-                                    res['non_field_errors'] ??
-                                    res.values.first;
-                                throw Exception(errorMsg.toString());
-                              }
-                            }
-
-                            if (dialogContext.mounted) {
-                              Navigator.pop(dialogContext);
-                            }
-                            if (this.context.mounted) {
-                              ScaffoldMessenger.of(this.context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    isEdit
-                                        ? 'Review updated successfully!'
-                                        : 'Review submitted successfully!',
-                                  ),
-                                  backgroundColor: const Color(0xFF264736),
-                                ),
-                              );
-                            }
-                            await _fetchReviews();
-                          } catch (e) {
-                            if (this.context.mounted) {
-                              ScaffoldMessenger.of(this.context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Failed to save review: $e'),
-                                  backgroundColor: const Color(0xFF7A1A0F),
-                                ),
-                              );
-                            }
-                          } finally {
-                            if (dialogContext.mounted) {
-                              setDialogState(() => isSubmitting = false);
-                            }
-                          }
-                        },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF335F49),
-                    foregroundColor: Colors.white,
-                  ),
-                  child: isSubmitting
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(isEdit ? 'Save' : 'Submit'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-  }
-
-  Future<void> _confirmDeleteReview(Review review) async {
-    final request = context.read<CookieRequest>();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete Review'),
-        content: const Text('Are you sure you want to delete this review?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF7A1A0F),
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
+    if (existingReview == null &&
+        _reviews.any((r) => r.user == _currentUserId)) {
+      _notify('You have already reviewed this recipe.');
+      return;
+    }
+    setState(() => _mutating = true);
     try {
-      final res = await request.postJson(
-        '$reviewsUrl${review.id}/delete/',
-        jsonEncode({}),
+      final draft = await showDialog<Map<String, dynamic>>(
+        context: context,
+        builder: (_) => _ReviewFormDialog(existingReview: existingReview),
       );
-      if (res is Map && res.containsKey('detail')) {
-        throw Exception(res['detail'].toString());
+      if (!mounted || draft == null) return;
+      if (existingReview != null) {
+        await _api.patch(
+          reviewDetailPath(existingReview.id),
+          authenticated: true,
+          body: draft,
+        );
+      } else {
+        await _api.post(
+          reviewsPath,
+          authenticated: true,
+          body: {...draft, 'recipe': widget.recipeId},
+        );
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Review deleted successfully.'),
-          backgroundColor: Color(0xFF264736),
-        ),
+      _notify(
+        existingReview == null
+            ? 'Review submitted successfully!'
+            : 'Review updated successfully!',
+        success: true,
       );
       await _fetchReviews();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to delete review: $e'),
-          backgroundColor: const Color(0xFF7A1A0F),
+      _notify(_failure(e));
+      await _fetchReviews();
+    } finally {
+      if (mounted) setState(() => _mutating = false);
+    }
+  }
+
+  Future<void> _confirmDeleteReview(Review review) async {
+    if (_mutating || _isLoading || review.user != _currentUserId) return;
+    setState(() => _mutating = true);
+    try {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Delete Review'),
+          content: const Text('Are you sure you want to delete this review?'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7A1A0F),
+                foregroundColor: Colors.white,
+              ),
+              child: const Text('Delete'),
+            ),
+          ],
         ),
       );
+      if (!mounted || confirmed != true) return;
+      await _api.delete(reviewDetailPath(review.id), authenticated: true);
+      if (!mounted) return;
+      _notify('Review deleted successfully.', success: true);
+      await _fetchReviews();
+    } catch (e) {
+      if (!mounted) return;
+      _notify(_failure(e));
+      await _fetchReviews();
+    } finally {
+      if (mounted) setState(() => _mutating = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final request = context.watch<CookieRequest>();
-    final currentUsername = request.loggedIn
-        ? request.jsonData['username']?.toString()
-        : null;
-
-    final hasReviewed = currentUsername != null &&
-        _reviews.any((r) => r.username == currentUsername);
+    final hasReviewed =
+        _currentUserId != null && _reviews.any((r) => r.user == _currentUserId);
 
     final avgRating = _reviews.isEmpty
         ? 0.0
         : _reviews.map((r) => r.rating).reduce((a, b) => a + b) /
-            _reviews.length;
+              _reviews.length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -330,7 +275,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                       const Icon(Icons.star, color: Colors.amber, size: 18),
                       const SizedBox(width: 4),
                       Text(
-                        '${avgRating.toStringAsFixed(1)} (${_reviews.length} ${_reviews.length == 1 ? 'review' : 'reviews'})',
+                        '${avgRating.toStringAsFixed(2)} (${_reviews.length} ${_reviews.length == 1 ? 'review' : 'reviews'})',
                         style: const TextStyle(color: Color(0xFF71655F)),
                       ),
                     ],
@@ -339,7 +284,9 @@ class _ReviewSectionState extends State<ReviewSection> {
             ),
             if (!hasReviewed)
               ElevatedButton.icon(
-                onPressed: () => _showReviewFormDialog(),
+                onPressed: _mutating || _isLoading || _error != null
+                    ? null
+                    : () => _showReviewFormDialog(),
                 icon: const Icon(Icons.rate_review, size: 18),
                 label: const Text('Write a Review'),
                 style: ElevatedButton.styleFrom(
@@ -356,7 +303,16 @@ class _ReviewSectionState extends State<ReviewSection> {
         if (_isLoading)
           const Center(child: CircularProgressIndicator())
         else if (_error != null)
-          Text(_error!, style: const TextStyle(color: Colors.red))
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_error!, style: const TextStyle(color: Colors.red)),
+              TextButton(
+                onPressed: _fetchReviews,
+                child: const Text('Try Again'),
+              ),
+            ],
+          )
         else if (_reviews.isEmpty)
           const Text(
             'No reviews yet. Be the first to review this recipe!',
@@ -364,8 +320,8 @@ class _ReviewSectionState extends State<ReviewSection> {
           )
         else
           ..._reviews.map((review) {
-            final isOwner = currentUsername != null &&
-                review.username == currentUsername;
+            final isOwner =
+                _currentUserId != null && review.user == _currentUserId;
 
             return Card(
               margin: const EdgeInsets.only(bottom: 12),
@@ -396,6 +352,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                         ),
                         if (isOwner)
                           PopupMenuButton<String>(
+                            enabled: !_mutating && !_isLoading,
                             padding: EdgeInsets.zero,
                             icon: const Icon(Icons.more_vert, size: 20),
                             onSelected: (value) {
@@ -420,11 +377,16 @@ class _ReviewSectionState extends State<ReviewSection> {
                                 value: 'delete',
                                 child: Row(
                                   children: [
-                                    Icon(Icons.delete,
-                                        size: 18, color: Colors.red),
+                                    Icon(
+                                      Icons.delete,
+                                      size: 18,
+                                      color: Colors.red,
+                                    ),
                                     SizedBox(width: 8),
-                                    Text('Delete',
-                                        style: TextStyle(color: Colors.red)),
+                                    Text(
+                                      'Delete',
+                                      style: TextStyle(color: Colors.red),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -454,12 +416,12 @@ class _ReviewSectionState extends State<ReviewSection> {
                         child: ListView.separated(
                           scrollDirection: Axis.horizontal,
                           itemCount: review.images.length,
-                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          separatorBuilder: (_, _) => const SizedBox(width: 8),
                           itemBuilder: (context, idx) {
                             final imgUrl = review.images[idx].image;
-                            final fullUrl = imgUrl.startsWith('http')
-                                ? imgUrl
-                                : '$apiBaseUrl$imgUrl';
+                            final fullUrl = Uri.parse('$apiBaseUrl/')
+                                .resolve(imgUrl)
+                                .toString();
                             return GestureDetector(
                               onTap: () => _showImagePreview(fullUrl),
                               child: ClipRRect(
@@ -481,6 +443,93 @@ class _ReviewSectionState extends State<ReviewSection> {
               ),
             );
           }),
+      ],
+    );
+  }
+}
+
+class _ReviewFormDialog extends StatefulWidget {
+  const _ReviewFormDialog({this.existingReview});
+  final Review? existingReview;
+
+  @override
+  State<_ReviewFormDialog> createState() => _ReviewFormDialogState();
+}
+
+class _ReviewFormDialogState extends State<_ReviewFormDialog> {
+  late int _rating;
+  late final TextEditingController _comment;
+
+  @override
+  void initState() {
+    super.initState();
+    _rating = widget.existingReview?.rating ?? 0;
+    _comment = TextEditingController(
+      text: widget.existingReview?.comment ?? '',
+    );
+  }
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.existingReview != null;
+    return AlertDialog(
+      title: Text(isEdit ? 'Edit Review' : 'Write a Review'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.center,
+              children: List.generate(5, (index) {
+                final star = index + 1;
+                return IconButton(
+                  icon: Icon(
+                    star <= _rating ? Icons.star : Icons.star_border,
+                    color: Colors.amber,
+                    size: 32,
+                  ),
+                  onPressed: () => setState(() => _rating = star),
+                );
+              }),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _comment,
+              maxLines: 3,
+              decoration: InputDecoration(
+                hintText: 'Share your cooking experience...',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _rating == 0
+              ? null
+              : () => Navigator.pop(context, <String, dynamic>{
+                  'rating': _rating,
+                  'comment': _comment.text.trim(),
+                }),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF335F49),
+            foregroundColor: Colors.white,
+          ),
+          child: Text(isEdit ? 'Save' : 'Submit'),
+        ),
       ],
     );
   }

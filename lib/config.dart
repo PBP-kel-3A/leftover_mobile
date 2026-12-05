@@ -9,3 +9,5 @@ const String registerUrl = '$apiBaseUrl/api/auth/register/';
 const String logoutUrl = '$apiBaseUrl/api/auth/logout/';
 
 const String reviewsUrl = '$apiBaseUrl/api/reviews/';
+
+const String pantryUrl = '$apiBaseUrl/api/pantry/';

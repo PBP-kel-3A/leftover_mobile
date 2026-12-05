@@ -77,6 +77,24 @@ class ApiClient {
     return _processResponse(response);
   }
 
+  Future<dynamic> patch(
+    String path, {
+    Map<String, String>? headers,
+    Object? body,
+  }) async {
+    final response = await _client.patch(
+      _uri(path),
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        ...?headers,
+      },
+      body: body,
+    );
+
+    return _processResponse(response);
+  }
+
   Future<dynamic> delete(String path, {Map<String, String>? headers}) async {
     final response = await _client.delete(
       _uri(path),

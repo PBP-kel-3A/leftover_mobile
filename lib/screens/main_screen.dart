@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'recipe/katalog_resep_page.dart';
 import 'pantry_tracker_page.dart';
 import 'shopping_list_page.dart';
@@ -49,15 +50,18 @@ class _MainScreenState extends State<MainScreen> {
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.restaurant_menu),
-            label: 'Resep',
+            label: 'Recipes',
           ),
           BottomNavigationBarItem(icon: Icon(Icons.kitchen), label: 'Pantry'),
           BottomNavigationBarItem(
             icon: Icon(Icons.shopping_cart),
-            label: 'Belanja',
+            label: 'Shopping',
           ),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite), label: 'Favorit'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.favorite),
+            label: 'Favorites',
+          ),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );

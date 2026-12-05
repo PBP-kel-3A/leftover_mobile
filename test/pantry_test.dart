@@ -1,28 +1,29 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:leftover_mobile/models/pantry_item.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_form_sheet.dart';
+import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/pantry/pantry_service.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
 
-/// CookieRequest palsu: membalas apa pun yang diatur di [reply].
-class FakeRequest extends CookieRequest {
-  dynamic Function(String url)? reply;
-  String? lastUrl;
-  String? lastBody;
+/// Server palsu: mencatat request terakhir dan membalas sesuai [reply].
+class FakeServer {
+  http.Response Function(http.Request request)? reply;
+  http.Request? last;
 
-  @override
-  Future<dynamic> get(String url) async {
-    lastUrl = url;
-    return reply!(url);
-  }
-
-  @override
-  Future<dynamic> postJson(String url, dynamic data) async {
-    lastUrl = url;
-    lastBody = data as String;
-    return reply!(url);
-  }
+  late final client = MockClient((request) async {
+    last = request;
+    return reply!(request);
+  });
 }
+
+http.Response jsonResponse(Object body, [int status = 200]) => http.Response(
+  jsonEncode(body),
+  status,
+  headers: {'content-type': 'application/json'},
+);
 
 Map<String, dynamic> itemJson({int id = 1}) => {
   'id': id,
@@ -96,32 +97,53 @@ void main() {
   });
 
   group('PantryService', () {
-    late FakeRequest request;
+    late FakeServer server;
     late PantryService service;
+    String? token;
 
     setUp(() {
-      request = FakeRequest();
-      service = PantryService(request);
+      server = FakeServer();
+      token = 'abc123';
+      service = PantryService(
+        client: ApiClient(client: server.client, baseUrl: 'http://test'),
+        readToken: () async => token,
+      );
     });
 
-    test('daftar bahan + query pencarian', () async {
-      request.reply = (_) => [itemJson()];
+    test('daftar bahan + query pencarian + header token', () async {
+      server.reply = (_) => jsonResponse([itemJson()]);
       final items = await service.getItems(
         search: ' egg ',
         category: 'protein',
         sort: 'name',
       );
       expect(items.single.name, 'Eggs');
-      final uri = Uri.parse(request.lastUrl!);
-      expect(uri.queryParameters, {
+      expect(server.last!.url.path, '/api/pantry/');
+      expect(server.last!.url.queryParameters, {
         'search': 'egg',
         'category': 'protein',
         'sort': 'name',
       });
+      expect(server.last!.headers['Authorization'], 'Token abc123');
     });
 
-    test('sesi habis -> isAuthError', () async {
-      request.reply = (_) => {'error': 'Authentication required.'};
+    test(
+      'belum login (tidak ada token) -> isAuthError tanpa request',
+      () async {
+        token = null;
+        expect(await service.hasToken(), isFalse);
+        await expectLater(
+          service.getItems(),
+          throwsA(
+            isA<PantryException>().having((e) => e.isAuthError, 'auth', true),
+          ),
+        );
+        expect(server.last, isNull);
+      },
+    );
+
+    test('token ditolak (401) -> isAuthError', () async {
+      server.reply = (_) => jsonResponse({'detail': 'Invalid token.'}, 401);
       await expectLater(
         service.getItems(),
         throwsA(
@@ -131,9 +153,9 @@ void main() {
     });
 
     test('error validasi memakai label field yang mudah dibaca', () async {
-      request.reply = (_) => {
+      server.reply = (_) => jsonResponse({
         'quantity': ['Ensure this value is greater than or equal to 0.01.'],
-      };
+      }, 400);
       await expectLater(
         service.createItem(
           PantryItemInput(
@@ -153,10 +175,11 @@ void main() {
           ),
         ),
       );
+      expect(server.last!.method, 'POST');
     });
 
     test('balasan HTML (error 500) -> pesan server bermasalah', () async {
-      request.reply = (_) => throw const FormatException('<html>');
+      server.reply = (_) => http.Response('<html>oops</html>', 500);
       await expectLater(
         service.getSummary(),
         throwsA(
@@ -170,7 +193,7 @@ void main() {
     });
 
     test('server mati -> pesan koneksi', () async {
-      request.reply = (_) => throw Exception('Failed to fetch');
+      server.reply = (_) => throw http.ClientException('Failed to fetch');
       await expectLater(
         service.deleteItem(1),
         throwsA(
@@ -183,20 +206,51 @@ void main() {
       );
     });
 
-    test('hapus memakai endpoint POST /delete/', () async {
-      request.reply = (_) => {'message': 'Pantry item deleted successfully.'};
+    test('edit memakai PUT /api/pantry/<id>/', () async {
+      server.reply = (_) => jsonResponse(itemJson(id: 7));
+      await service.updateItem(
+        7,
+        PantryItemInput(
+          name: 'Eggs',
+          category: 'protein',
+          quantity: '3',
+          unit: 'pcs',
+          storage: 'chiller',
+          expiryDate: DateTime(2026, 12, 6),
+        ),
+      );
+      expect(server.last!.method, 'PUT');
+      expect(server.last!.url.path, '/api/pantry/7/');
+      expect(jsonDecode(server.last!.body)['quantity'], '3');
+    });
+
+    test('hapus memakai DELETE /api/pantry/<id>/', () async {
+      server.reply = (_) =>
+          jsonResponse({'message': 'Pantry item deleted successfully.'});
       await service.deleteItem(7);
-      expect(request.lastUrl, endsWith('/api/pantry/7/delete/'));
+      expect(server.last!.method, 'DELETE');
+      expect(server.last!.url.path, '/api/pantry/7/');
+    });
+
+    test('bahan sudah dihapus (404) -> pesan yang jelas', () async {
+      server.reply = (_) => jsonResponse({'error': 'Item not found.'}, 404);
+      await expectLater(
+        service.deleteItem(7),
+        throwsA(
+          isA<PantryException>().having((e) => e.isAuthError, 'auth', false),
+        ),
+      );
     });
 
     test('cari resep mengirim id yang dicentang', () async {
-      request.reply = (_) => {
+      server.reply = (_) => jsonResponse({
         'keywords': ['eggs'],
         'skipped': ['Tulsi'],
         'catalog_empty': false,
-      };
+      });
       final result = await service.findRecipeKeywords([3, 5]);
-      expect(request.lastUrl, endsWith('find-recipes/?items=3,5'));
+      expect(server.last!.url.path, '/api/pantry/find-recipes/');
+      expect(server.last!.url.queryParameters['items'], '3,5');
       expect(result.keywords, ['eggs']);
       expect(result.skipped, ['Tulsi']);
     });

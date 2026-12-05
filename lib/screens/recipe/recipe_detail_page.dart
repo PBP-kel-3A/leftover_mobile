@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/recipe.dart';
+import 'package:leftover_mobile/services/favorite_service.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
@@ -16,11 +17,15 @@ class RecipeDetailPage extends StatefulWidget {
 
 class _RecipeDetailPageState extends State<RecipeDetailPage> {
   final RecipeService _recipeService = RecipeService();
+  final FavoriteService _favoriteService = FavoriteService();
 
   String? _token;
+  int? _favoriteId;
   bool _canManageRecipe = false;
   bool _isLoadingAuth = true;
   bool _isDeleting = false;
+  bool _isTogglingFavorite = false;
+  bool _isLoadingFavoriteStatus = true;
 
   Recipe get recipe => widget.recipe;
 
@@ -42,6 +47,74 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       _canManageRecipe = isStaff || isSuperuser;
       _isLoadingAuth = false;
     });
+    if (token != null && token.isNotEmpty && recipe.id != null) {
+      await _loadFavoriteStatus(token);
+    } else if (mounted) {
+      setState(() => _isLoadingFavoriteStatus = false);
+    }
+  }
+
+  Future<void> _loadFavoriteStatus(String token) async {
+    try {
+      final favorites = await _favoriteService.getFavorites(token: token);
+      int? favoriteId;
+      for (final favorite in favorites) {
+        if (favorite.recipe.id == recipe.id) {
+          favoriteId = favorite.id;
+          break;
+        }
+      }
+      if (mounted) setState(() => _favoriteId = favoriteId);
+    } catch (_) {
+      // POST is idempotent, so the button remains safe if this lookup fails.
+    } finally {
+      if (mounted) setState(() => _isLoadingFavoriteStatus = false);
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    final token = _token;
+    final recipeId = recipe.id;
+    if (token == null || token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to save favorites.')),
+      );
+      return;
+    }
+    if (recipeId == null || _isTogglingFavorite) return;
+
+    setState(() => _isTogglingFavorite = true);
+    try {
+      final favoriteId = _favoriteId;
+      if (favoriteId != null) {
+        await _favoriteService.deleteFavorite(
+          favoriteId: favoriteId,
+          token: token,
+        );
+        if (!mounted) return;
+        setState(() => _favoriteId = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recipe removed from favorites.')),
+        );
+      } else {
+        final favorite = await _favoriteService.addFavorite(
+          recipeId: recipeId,
+          token: token,
+        );
+        if (!mounted) return;
+        setState(() => _favoriteId = favorite.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recipe added to favorites.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update favorite: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _isTogglingFavorite = false);
+    }
   }
 
   Future<void> _editRecipe() async {
@@ -123,6 +196,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   @override
   void dispose() {
     _recipeService.close();
+    _favoriteService.close();
     super.dispose();
   }
 
@@ -181,6 +255,37 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           if (recipe.country != null)
                             _InfoChip(icon: Icons.flag, label: recipe.country!),
                         ],
+                      ),
+
+                      OutlinedButton.icon(
+                        onPressed:
+                            _isLoadingAuth ||
+                                _isLoadingFavoriteStatus ||
+                                _isTogglingFavorite ||
+                                _isDeleting
+                            ? null
+                            : _toggleFavorite,
+                        icon: _isTogglingFavorite || _isLoadingFavoriteStatus
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Icon(
+                                _favoriteId == null
+                                    ? Icons.favorite_border
+                                    : Icons.favorite,
+                                color: _favoriteId == null
+                                    ? const Color(0xFF315D47)
+                                    : const Color(0xFFA92415),
+                              ),
+                        label: Text(
+                          _favoriteId == null
+                              ? 'Add to Favorites'
+                              : 'Remove from Favorites',
+                        ),
                       ),
 
                       // Admin / Staff Recipe Actions

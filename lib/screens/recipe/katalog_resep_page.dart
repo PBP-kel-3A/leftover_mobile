@@ -4,6 +4,7 @@ import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/screens/recipe/recipe_detail_page.dart';
 import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
+import 'package:leftover_mobile/services/favorite_service.dart';
 
 class KatalogResepPage extends StatefulWidget {
   const KatalogResepPage({super.key});
@@ -31,6 +32,10 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   String? _token;
   bool _isLoggedIn = false;
   bool _isLoadingAuth = true;
+  final FavoriteService _favoriteService = FavoriteService();
+  final Map<int, int> _favoriteIdsByRecipe = {};
+  final Set<int> _busyRecipeIds = {};
+  bool _isLoadingFavoriteStatus = false;
 
   Future<void> _loadAuthData() async {
     final token = await AuthStorage.getToken();
@@ -42,6 +47,32 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
       _isLoggedIn = token != null && token.isNotEmpty;
       _isLoadingAuth = false;
     });
+    if (token != null && token.isNotEmpty) {
+      await _loadFavoriteStatus(token);
+    }
+  }
+
+  Future<void> _loadFavoriteStatus(String token) async {
+    if (!mounted) return;
+    setState(() => _isLoadingFavoriteStatus = true);
+    try {
+      final favorites = await _favoriteService.getFavorites(token: token);
+      final favoriteIds = <int, int>{};
+      for (final favorite in favorites) {
+        final recipeId = favorite.recipe.id;
+        if (recipeId != null) favoriteIds[recipeId] = favorite.id;
+      }
+      if (!mounted) return;
+      setState(() {
+        _favoriteIdsByRecipe
+          ..clear()
+          ..addAll(favoriteIds);
+      });
+    } catch (_) {
+      // POST is idempotent, so the button remains safe if this lookup fails.
+    } finally {
+      if (mounted) setState(() => _isLoadingFavoriteStatus = false);
+    }
   }
 
   @override
@@ -154,6 +185,7 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     _searchController.dispose();
     _ingredientController.dispose();
     _recipeService.close();
+    _favoriteService.close();
     super.dispose();
   }
 
@@ -443,68 +475,154 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () async {
-          final result = await Navigator.push<bool>(
-            context,
-            MaterialPageRoute(
-              builder: (context) => RecipeDetailPage(recipe: recipe),
-            ),
-          );
-
-          if (result == true && mounted) {
-            await _reloadRecipes();
-          }
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
-              Image.network(
-                recipe.imageUrl!,
-                width: double.infinity,
-                height: 180,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return const SizedBox(
-                    height: 180,
-                    child: Center(
-                      child: Icon(Icons.broken_image_outlined, size: 48),
-                    ),
-                  );
-                },
-              ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.name,
-                    style: const TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (recipe.imageUrl != null && recipe.imageUrl!.isNotEmpty)
+            Image.network(
+              recipe.imageUrl!,
+              width: double.infinity,
+              height: 180,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const SizedBox(
+                  height: 180,
+                  child: Center(
+                    child: Icon(Icons.broken_image_outlined, size: 48),
                   ),
-                  const SizedBox(height: 8),
-                  if (recipe.category != null)
-                    Text('Category: ${recipe.category}'),
-                  if (recipe.area != null) Text('Origin: ${recipe.area}'),
-                  const SizedBox(height: 8),
-                  Text(
-                    '${recipe.ingredients.length} ingredients',
-                    style: const TextStyle(
-                      color: _primaryGreen,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
-              ),
+                );
+              },
             ),
-          ],
-        ),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () => _openRecipeDetail(recipe),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          child: Text(
+                            recipe.name,
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    _buildFavoriteButton(recipe),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                if (recipe.category != null)
+                  Text('Category: ${recipe.category}'),
+                if (recipe.area != null) Text('Origin: ${recipe.area}'),
+                const SizedBox(height: 8),
+                Text(
+                  '${recipe.ingredients.length} ingredients',
+                  style: const TextStyle(
+                    color: _primaryGreen,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
+  }
+
+  Widget _buildFavoriteButton(Recipe recipe) {
+    final recipeId = recipe.id;
+    final favoriteId = recipeId == null ? null : _favoriteIdsByRecipe[recipeId];
+    final isBusy = recipeId != null && _busyRecipeIds.contains(recipeId);
+
+    return IconButton(
+      tooltip: favoriteId == null
+          ? 'Add to favorites'
+          : 'Remove from favorites',
+      onPressed:
+          recipeId == null ||
+              isBusy ||
+              _isLoadingAuth ||
+              _isLoadingFavoriteStatus
+          ? null
+          : () => _toggleFavorite(recipe),
+      color: favoriteId == null ? Colors.grey : const Color(0xFFA92415),
+      icon: isBusy || _isLoadingFavoriteStatus
+          ? const SizedBox(
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(favoriteId == null ? Icons.favorite_border : Icons.favorite),
+    );
+  }
+
+  Future<void> _toggleFavorite(Recipe recipe) async {
+    final recipeId = recipe.id;
+    final token = _token;
+    if (recipeId == null) return;
+    if (token == null || token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please log in to save favorites.')),
+      );
+      return;
+    }
+    if (_busyRecipeIds.contains(recipeId)) return;
+
+    setState(() => _busyRecipeIds.add(recipeId));
+    try {
+      final favoriteId = _favoriteIdsByRecipe[recipeId];
+      if (favoriteId != null) {
+        await _favoriteService.deleteFavorite(
+          favoriteId: favoriteId,
+          token: token,
+        );
+        if (!mounted) return;
+        setState(() => _favoriteIdsByRecipe.remove(recipeId));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recipe removed from favorites.')),
+        );
+      } else {
+        final favorite = await _favoriteService.addFavorite(
+          recipeId: recipeId,
+          token: token,
+        );
+        if (!mounted) return;
+        setState(() => _favoriteIdsByRecipe[recipeId] = favorite.id);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Recipe added to favorites.')),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not update favorite: $error')),
+      );
+    } finally {
+      if (mounted) setState(() => _busyRecipeIds.remove(recipeId));
+    }
+  }
+
+  Future<void> _openRecipeDetail(Recipe recipe) async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => RecipeDetailPage(recipe: recipe)),
+    );
+
+    if (!mounted) return;
+    if (result == true) await _reloadRecipes();
+    if (_token != null && _token!.isNotEmpty) {
+      await _loadFavoriteStatus(_token!);
+    }
   }
 
   /// Displays an error when the API request fails.

@@ -7,8 +7,6 @@ import 'package:leftover_mobile/screens/main_screen.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_form_sheet.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_recipe_results_page.dart';
 import 'package:leftover_mobile/services/pantry/pantry_service.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
 
 /// Versi Flutter dari halaman pantry/pantry_list.html (Django).
 class PantryTrackerPage extends StatefulWidget {
@@ -43,9 +41,8 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
   @override
   void initState() {
     super.initState();
-    final request = context.read<CookieRequest>();
-    _service = PantryService(request);
-    _checkLogin(request);
+    _service = PantryService();
+    _checkLogin();
   }
 
   @override
@@ -55,11 +52,11 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
     super.dispose();
   }
 
-  Future<void> _checkLogin(CookieRequest request) async {
-    await request.init(); // memuat cookie sesi yang tersimpan
+  Future<void> _checkLogin() async {
+    final loggedIn = await _service.hasToken(); // token dari AuthStorage
     if (!mounted) return;
     setState(() {
-      _loggedIn = request.loggedIn;
+      _loggedIn = loggedIn;
       _checkingLogin = false;
     });
     if (_loggedIn) _loadAll();

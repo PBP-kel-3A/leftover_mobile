@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/models/pantry_item.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:leftover_mobile/services/api_client.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 
 /// Error dari API pantry, pesannya sudah siap ditampilkan ke user.
 class PantryException implements Exception {
@@ -10,21 +10,30 @@ class PantryException implements Exception {
 
   final String message;
 
-  /// true kalau sesi login habis / belum login (Django membalas 401).
+  /// true kalau belum login / token tidak berlaku lagi (Django membalas 401).
   final bool isAuthError;
 
   @override
   String toString() => message;
 }
 
-/// Akses ke /api/pantry/ memakai sesi login dari CookieRequest.
+/// Akses ke /api/pantry/ dengan header `Authorization: Token <token>`.
 ///
-/// CookieRequest hanya punya GET dan POST, jadi edit dan hapus memakai
-/// endpoint POST /edit/ dan /delete/ di Django.
+/// Token diambil dari [AuthStorage] (disimpan saat login).
 class PantryService {
-  PantryService(this._request);
+  PantryService({ApiClient? client, Future<String?> Function()? readToken})
+    : _client = client ?? ApiClient(),
+      _readToken = readToken ?? AuthStorage.getToken;
 
-  final CookieRequest _request;
+  final ApiClient _client;
+  final Future<String?> Function() _readToken;
+
+  static const _basePath = '/api/pantry/';
+
+  static const _sessionEnded = PantryException(
+    'Your session has ended. Please log in again.',
+    isAuthError: true,
+  );
 
   // Nama field di Django -> label yang dilihat user
   static const _fieldLabels = {
@@ -37,6 +46,12 @@ class PantryService {
     'recipe_name': 'Recipe catalog name',
   };
 
+  /// true kalau ada token tersimpan (user sudah login di aplikasi).
+  Future<bool> hasToken() async {
+    final token = await _readToken();
+    return token != null && token.isNotEmpty;
+  }
+
   Future<List<PantryItem>> getItems({
     String? search,
     String? category,
@@ -47,11 +62,14 @@ class PantryService {
       if (category != null && category.isNotEmpty) 'category': category,
       if (sort != null && sort.isNotEmpty) 'sort': sort,
     };
-    final url = Uri.parse(pantryUrl)
-        .replace(queryParameters: query.isEmpty ? null : query);
-
-    final response = await _send(() => _request.get(url.toString()));
-    if (response is! List) throw _toException(response);
+    final response = await _send(
+      (headers) => _client.get(
+        _basePath,
+        queryParameters: query.isEmpty ? null : query,
+        headers: headers,
+      ),
+    );
+    if (response is! List) throw _unexpected;
 
     return response
         .map((item) => PantryItem.fromJson(item as Map<String, dynamic>))
@@ -59,55 +77,73 @@ class PantryService {
   }
 
   Future<PantrySummary> getSummary() async {
-    final response = await _send(() => _request.get('${pantryUrl}summary/'));
+    final response = await _send(
+      (headers) => _client.get('${_basePath}summary/', headers: headers),
+    );
     if (response is Map<String, dynamic> &&
         response.containsKey('total_items')) {
       return PantrySummary.fromJson(response);
     }
-    throw _toException(response);
+    throw _unexpected;
   }
 
   Future<PantryItem> createItem(PantryItemInput input) async {
     final response = await _send(
-      () => _request.postJson(pantryUrl, jsonEncode(input.toJson())),
+      (headers) => _client.post(
+        _basePath,
+        headers: headers,
+        body: jsonEncode(input.toJson()),
+      ),
     );
     return _toItem(response);
   }
 
   Future<PantryItem> updateItem(int id, PantryItemInput input) async {
     final response = await _send(
-      () =>
-          _request.postJson('$pantryUrl$id/edit/', jsonEncode(input.toJson())),
+      (headers) => _client.put(
+        '$_basePath$id/',
+        headers: headers,
+        body: jsonEncode(input.toJson()),
+      ),
     );
     return _toItem(response);
   }
 
   Future<void> deleteItem(int id) async {
-    final response = await _send(
-      () => _request.postJson('$pantryUrl$id/delete/', '{}'),
+    await _send(
+      (headers) => _client.delete('$_basePath$id/', headers: headers),
     );
-    if (response is Map && response.containsKey('message')) return;
-    throw _toException(response);
   }
 
   /// [itemIds] kosong -> semua bahan yang belum kedaluwarsa.
   Future<PantryRecipeKeywords> findRecipeKeywords(List<int> itemIds) async {
-    final query = itemIds.isEmpty ? '' : '?items=${itemIds.join(',')}';
     final response = await _send(
-      () => _request.get('${pantryUrl}find-recipes/$query'),
+      (headers) => _client.get(
+        '${_basePath}find-recipes/',
+        queryParameters: itemIds.isEmpty ? null : {'items': itemIds.join(',')},
+        headers: headers,
+      ),
     );
     if (response is Map<String, dynamic> && response.containsKey('keywords')) {
       return PantryRecipeKeywords.fromJson(response);
     }
-    throw _toException(response);
+    throw _unexpected;
   }
 
-  /// Ubah error jaringan / respons bukan JSON jadi pesan yang bisa dibaca.
-  Future<dynamic> _send(Future<dynamic> Function() call) async {
+  /// Pasang header token, lalu ubah error HTTP / jaringan jadi pesan
+  /// yang bisa dibaca user.
+  Future<dynamic> _send(
+    Future<dynamic> Function(Map<String, String> headers) call,
+  ) async {
+    final token = await _readToken();
+    if (token == null || token.isEmpty) throw _sessionEnded;
+
     try {
-      return await call();
+      return await call({'Authorization': 'Token $token'});
+    } on ApiException catch (e) {
+      throw _fromApiError(e);
     } on FormatException {
-      // Django membalas HTML (mis. halaman error 500), bukan JSON
+      // Django membalas HTML (mis. halaman error), bukan JSON
       throw const PantryException(
         'The server had a problem. Please try again later.',
       );
@@ -124,24 +160,30 @@ class PantryService {
     if (response is Map<String, dynamic> && response.containsKey('id')) {
       return PantryItem.fromJson(response);
     }
-    throw _toException(response);
+    throw _unexpected;
   }
 
-  /// {"error": "..."} atau error validasi serializer {"field": ["..."]}.
-  PantryException _toException(dynamic response) {
-    if (response is Map) {
-      final error = response['error'] ?? response['detail'];
-      if (error != null) {
-        final text = error.toString();
-        final isAuth =
-            text == 'Authentication required.' ||
-            text.contains('credentials were not provided');
-        return PantryException(
-          isAuth ? 'Your session has ended. Please log in again.' : text,
-          isAuthError: isAuth,
-        );
-      }
-      final messages = response.entries.map((entry) {
+  static const _unexpected = PantryException(
+    'Unexpected response from server.',
+  );
+
+  /// 401 -> harus login lagi; 400 -> error validasi {"field": ["..."]};
+  /// lainnya -> {"error"/"detail": "..."} kalau ada.
+  PantryException _fromApiError(ApiException e) {
+    if (e.statusCode == 401 || e.statusCode == 403) return _sessionEnded;
+
+    dynamic body;
+    try {
+      body = jsonDecode(e.message);
+    } on FormatException {
+      body = null;
+    }
+
+    if (body is Map) {
+      final error = body['error'] ?? body['detail'];
+      if (error != null) return PantryException(error.toString());
+
+      final messages = body.entries.map((entry) {
         final value = entry.value;
         final text = value is List ? value.join(' ') : value.toString();
         final label = _fieldLabels[entry.key] ?? entry.key;
@@ -149,6 +191,17 @@ class PantryService {
       });
       if (messages.isNotEmpty) return PantryException(messages.join('\n'));
     }
-    return const PantryException('Unexpected response from server.');
+
+    if (e.statusCode == 404) {
+      return const PantryException(
+        'This ingredient no longer exists. The list has been refreshed.',
+      );
+    }
+    if (e.statusCode >= 500) {
+      return const PantryException(
+        'The server had a problem. Please try again later.',
+      );
+    }
+    return _unexpected;
   }
 }

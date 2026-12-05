@@ -5,7 +5,7 @@ const String apiBaseUrl = String.fromEnvironment(
 );
 
 // ==========================================
-// AUTHENTICATION API PATHS
+// AUTHENTICATION API
 // ==========================================
 
 const String loginPath = '/api/auth/login/';
@@ -13,8 +13,13 @@ const String registerPath = '/api/auth/register/';
 const String logoutPath = '/api/auth/logout/';
 const String mePath = '/api/auth/me/';
 
+const String loginUrl = '$apiBaseUrl$loginPath';
+const String registerUrl = '$apiBaseUrl$registerPath';
+const String logoutUrl = '$apiBaseUrl$logoutPath';
+const String meUrl = '$apiBaseUrl$mePath';
+
 // ==========================================
-// REVIEW API PATHS
+// REVIEW API
 // ==========================================
 
 const String reviewsPath = '/api/reviews/';
@@ -25,9 +30,10 @@ String reviewEditPath(int reviewId) => '$reviewsPath$reviewId/edit/';
 
 String reviewDeletePath(int reviewId) => '$reviewsPath$reviewId/delete/';
 
-const String loginUrl = '$apiBaseUrl$loginPath';
-const String registerUrl = '$apiBaseUrl$registerPath';
-const String logoutUrl = '$apiBaseUrl$logoutPath';
-const String meUrl = '$apiBaseUrl$mePath';
-
 const String reviewsUrl = '$apiBaseUrl$reviewsPath';
+
+// ==========================================
+// PANTRY TRACKER API
+// ==========================================
+
+const String pantryUrl = '$apiBaseUrl/api/pantry/';

@@ -267,9 +267,11 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Link Sign Up
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      // Link back to Sign In
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
                         children: [
                           const Text(
                             "Don't have an account? ",

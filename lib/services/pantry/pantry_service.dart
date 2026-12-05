@@ -170,7 +170,19 @@ class PantryService {
   /// 401 -> harus login lagi; 400 -> error validasi {"field": ["..."]};
   /// lainnya -> {"error"/"detail": "..."} kalau ada.
   PantryException _fromApiError(ApiException e) {
-    if (e.statusCode == 401 || e.statusCode == 403) return _sessionEnded;
+    if (e.statusCode == 0) {
+      return const PantryException(
+        'Cannot reach the server. Check your connection and try again.',
+      );
+    }
+
+    if (e.statusCode == 408) {
+      return const PantryException('Connection timed out. Please try again.');
+    }
+
+    if (e.statusCode == 401 || e.statusCode == 403) {
+      return _sessionEnded;
+    }
 
     dynamic body;
     try {

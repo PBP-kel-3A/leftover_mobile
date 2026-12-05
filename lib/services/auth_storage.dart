@@ -5,6 +5,7 @@ class AuthStorage {
 
   static const String _tokenKey = 'auth_token';
   static const String _usernameKey = 'auth_username';
+  static const String _userIdKey = 'auth_user_id';
   static const String _superuserKey = 'auth_is_superuser';
   static const String _staffKey = 'auth_is_staff';
 
@@ -14,11 +15,29 @@ class AuthStorage {
     required String username,
     required bool isSuperuser,
     required bool isStaff,
+    int? userId,
   }) async {
-    await _storage.write(key: _tokenKey, value: token);
+    if (token.trim().isEmpty) {
+      throw ArgumentError('Token tidak boleh kosong.');
+    }
+
+    // Hapus token lama sebelum memperbarui identitas.
+    await _storage.delete(key: _tokenKey);
+
     await _storage.write(key: _usernameKey, value: username);
+
+    if (userId != null) {
+      await _storage.write(key: _userIdKey, value: userId.toString());
+    } else {
+      await _storage.delete(key: _userIdKey);
+    }
+
     await _storage.write(key: _superuserKey, value: isSuperuser.toString());
+
     await _storage.write(key: _staffKey, value: isStaff.toString());
+
+    // Token disimpan terakhir setelah data identitas siap.
+    await _storage.write(key: _tokenKey, value: token);
   }
 
   // Mengambil token
@@ -29,6 +48,20 @@ class AuthStorage {
   // Mengambil username
   static Future<String?> getUsername() async {
     return await _storage.read(key: _usernameKey);
+  }
+
+  // Mengambil user ID
+  static Future<int?> getUserId() async {
+    final value = await _storage.read(key: _userIdKey);
+
+    return value == null ? null : int.tryParse(value);
+  }
+
+  // Memeriksa apakah token tersedia secara lokal
+  static Future<bool> hasToken() async {
+    final token = await getToken();
+
+    return token != null && token.trim().isNotEmpty;
   }
 
   // Memeriksa apakah user adalah superuser
@@ -47,6 +80,7 @@ class AuthStorage {
   static Future<void> clearAuth() async {
     await _storage.delete(key: _tokenKey);
     await _storage.delete(key: _usernameKey);
+    await _storage.delete(key: _userIdKey);
     await _storage.delete(key: _superuserKey);
     await _storage.delete(key: _staffKey);
   }

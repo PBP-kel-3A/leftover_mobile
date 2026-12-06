@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
@@ -233,9 +234,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                     children: [
                       Text(
                         recipe.name,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
+                        style: GoogleFonts.montserrat(
+                          textStyle: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
 
@@ -337,11 +340,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
                       const SizedBox(height: 28),
 
-                      const Text(
+                      Text(
                         'Ingredients',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                        style: GoogleFonts.montserrat(
+                          textStyle: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
 
@@ -378,11 +383,13 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
                       const SizedBox(height: 28),
 
-                      const Text(
+                      Text(
                         'Instructions',
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
+                        style: GoogleFonts.montserrat(
+                          textStyle: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
 

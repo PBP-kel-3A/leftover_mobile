@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
@@ -178,10 +179,12 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
       padding: const EdgeInsets.only(top: 12, bottom: 16),
       child: Text(
         title,
-        style: const TextStyle(
-          fontSize: 18,
-          fontWeight: FontWeight.bold,
-          color: _primaryGreen,
+        style: GoogleFonts.montserrat(
+          textStyle: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: _primaryGreen,
+          ),
         ),
       ),
     );
@@ -201,7 +204,11 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
                     Expanded(
                       child: Text(
                         'Ingredient ${index + 1}',
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                        style: GoogleFonts.montserrat(
+                          textStyle: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ),
                     ),
                     IconButton(

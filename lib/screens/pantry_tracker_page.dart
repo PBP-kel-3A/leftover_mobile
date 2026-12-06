@@ -702,6 +702,11 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+      ),
+      // Garis tepi digambar di atas isi supaya tidak tertutup baris bahan
+      // di sudut-sudut yang melengkung.
+      foregroundDecoration: BoxDecoration(
         border: Border.all(color: PantryColors.line, width: 2),
         borderRadius: BorderRadius.circular(28),
       ),

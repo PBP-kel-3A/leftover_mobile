@@ -1,3 +1,4 @@
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -17,7 +18,7 @@ class ApiException implements Exception {
 
 class ApiClient {
   ApiClient({http.Client? client, this.baseUrl = apiBaseUrl})
-    : _client = client ?? http.Client();
+      : _client = client ?? http.Client();
 
   final http.Client _client;
   final String baseUrl;
@@ -67,12 +68,17 @@ class ApiClient {
     return jsonEncode(body);
   }
 
-  Future<dynamic> _execute(Future<http.Response> Function() request) async {
+  Future<dynamic> _execute(
+    Future<http.Response> Function() request,
+  ) async {
     try {
       final response = await request().timeout(_timeout);
       return _processResponse(response);
     } on TimeoutException {
-      throw const ApiException(408, 'Connection timed out. Please try again');
+      throw const ApiException(
+        408,
+        'Connection timed out. Please try again',
+      );
     } on http.ClientException {
       throw const ApiException(0, 'Unable to connect to the server.');
     }
@@ -170,11 +176,19 @@ class ApiClient {
       authenticated: authenticated,
     );
 
-    return _execute(() => _client.delete(_uri(path), headers: requestHeaders));
+    return _execute(
+      () => _client.delete(
+        _uri(path),
+        headers: requestHeaders,
+      ),
+    );
   }
 
   dynamic _processResponse(http.Response response) {
-    final body = utf8.decode(response.bodyBytes, allowMalformed: true);
+    final body = utf8.decode(
+      response.bodyBytes,
+      allowMalformed: true,
+    );
 
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw ApiException(

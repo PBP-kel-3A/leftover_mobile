@@ -146,7 +146,10 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
   }
 
   Future<void> _addItem() async {
-    final input = await showPantryFormSheet(context);
+    final input = await showPantryFormSheet(
+      context,
+      ingredientNames: _service.getIngredientNames(),
+    );
     if (input == null) return;
     try {
       final item = await _service.createItem(input);
@@ -159,7 +162,11 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
 
   Future<void> _editItem(PantryItem item) async {
     if (_busyIds.contains(item.id)) return;
-    final input = await showPantryFormSheet(context, item: item);
+    final input = await showPantryFormSheet(
+      context,
+      item: item,
+      ingredientNames: _service.getIngredientNames(),
+    );
     if (input == null || !mounted) return;
     setState(() => _busyIds.add(item.id));
     try {

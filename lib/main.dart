@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:leftover_mobile/screens/main_screen.dart';
+import 'package:leftover_mobile/screens/splash_screen.dart';
 
 void main() {
   runApp(const LeftOverApp());
@@ -32,7 +32,7 @@ class LeftOverApp extends StatelessWidget {
             centerTitle: true,
           ),
         ),
-        home: const MainScreen(),
+        home: const SplashScreen(),
       ),
     );
   }

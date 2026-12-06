@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -254,5 +256,100 @@ void main() {
       expect(result.keywords, ['eggs']);
       expect(result.skipped, ['Tulsi']);
     });
+  });
+  group('matchIngredientNames', () {
+    const names = [
+      'Chicken',
+      'Egg',
+      'Egg White',
+      'Eggplant',
+      'Free-range Eggs',
+      'Parmigiano-reggiano',
+    ];
+
+    test('awalan dulu, lalu yang mengandung kata', () {
+      expect(matchIngredientNames(names, 'egg'), [
+        'Egg',
+        'Egg White',
+        'Eggplant',
+        'Free-range Eggs',
+        'Parmigiano-reggiano',
+      ]);
+    });
+
+    test('kosong atau sudah persis satu-satunya -> tidak ada saran', () {
+      expect(matchIngredientNames(names, '  '), isEmpty);
+      expect(matchIngredientNames(names, 'chicken'), isEmpty);
+      expect(matchIngredientNames(names, 'Egg White'), isEmpty);
+    });
+
+    test('dibatasi [limit]', () {
+      expect(matchIngredientNames(names, 'e', limit: 2), hasLength(2));
+    });
+  });
+
+  group('PantryService.getIngredientNames', () {
+    test('diambil sekali lalu disimpan', () async {
+      var calls = 0;
+      final client = MockClient((request) async {
+        calls++;
+        expect(request.url.path, '/api/pantry/ingredient-names/');
+        return jsonResponse({
+          'names': ['Egg', 'Eggplant'],
+        });
+      });
+      final service = PantryService(
+        client: ApiClient(client: client, baseUrl: 'http://test'),
+        readToken: () async => 'abc',
+      );
+      expect(await service.getIngredientNames(), ['Egg', 'Eggplant']);
+      expect(await service.getIngredientNames(), ['Egg', 'Eggplant']);
+      expect(calls, 1);
+    });
+
+    test('gagal -> list kosong, form tetap bisa dipakai', () async {
+      final client = MockClient(
+        (_) async => http.Response('<html>oops</html>', 500),
+      );
+      final service = PantryService(
+        client: ApiClient(client: client, baseUrl: 'http://test'),
+        readToken: () async => 'abc',
+      );
+      expect(await service.getIngredientNames(), isEmpty);
+    });
+  });
+
+  testWidgets('kolom nama bahan menampilkan saran dan bisa dipilih', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showPantryFormSheet(
+                context,
+                ingredientNames: Future.value(['Egg', 'Egg White', 'Milk']),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextFormField).first, 'egg');
+    await tester.pumpAndSettle();
+    expect(find.text('Egg White', findRichText: true), findsOneWidget);
+    expect(find.text('Milk', findRichText: true), findsNothing);
+
+    await tester.tap(find.text('Egg White', findRichText: true));
+    await tester.pumpAndSettle();
+    final field = tester.widget<TextFormField>(
+      find.byType(TextFormField).first,
+    );
+    expect(field.controller!.text, 'Egg White');
   });
 }

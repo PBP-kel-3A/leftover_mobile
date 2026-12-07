@@ -24,11 +24,42 @@ String? validatePantryQuantity(String? value) {
   return null;
 }
 
+/// Saran nama bahan yang cocok dengan [query], seperti <datalist> di web:
+/// yang diawali [query] dulu, lalu yang mengandung [query]. Tidak ada saran
+/// kalau [query] kosong, atau kalau satu-satunya yang cocok adalah nama yang
+/// sudah persis diketik/dipilih (supaya daftar tertutup setelah memilih).
+List<String> matchIngredientNames(
+  List<String> names,
+  String query, {
+  int limit = 30,
+}) {
+  final q = query.trim().toLowerCase();
+  if (q.isEmpty) return const [];
+  final startsWith = <String>[];
+  final contains = <String>[];
+  for (final name in names) {
+    final lower = name.toLowerCase();
+    if (lower.startsWith(q)) {
+      startsWith.add(name);
+    } else if (lower.contains(q)) {
+      contains.add(name);
+    }
+  }
+  final matches = [...startsWith, ...contains];
+  if (matches.length == 1 && matches.single.toLowerCase() == q) {
+    return const [];
+  }
+  return matches.take(limit).toList();
+}
+
 /// Bottom sheet untuk menambah ([item] null) atau mengedit bahan.
 /// Mengembalikan [PantryItemInput] kalau disimpan, null kalau dibatalkan.
+///
+/// [ingredientNames] (opsional) dipakai untuk saran di kolom nama bahan.
 Future<PantryItemInput?> showPantryFormSheet(
   BuildContext context, {
   PantryItem? item,
+  Future<List<String>>? ingredientNames,
 }) {
   return showModalBottomSheet<PantryItemInput>(
     context: context,
@@ -38,14 +69,16 @@ Future<PantryItemInput?> showPantryFormSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (_) => _PantryFormSheet(item: item),
+    builder: (_) =>
+        _PantryFormSheet(item: item, ingredientNames: ingredientNames),
   );
 }
 
 class _PantryFormSheet extends StatefulWidget {
-  const _PantryFormSheet({this.item});
+  const _PantryFormSheet({this.item, this.ingredientNames});
 
   final PantryItem? item;
+  final Future<List<String>>? ingredientNames;
 
   @override
   State<_PantryFormSheet> createState() => _PantryFormSheetState();
@@ -54,6 +87,8 @@ class _PantryFormSheet extends StatefulWidget {
 class _PantryFormSheetState extends State<_PantryFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  final FocusNode _nameFocus = FocusNode();
+  List<String> _ingredientNames = const [];
   late final TextEditingController _quantityController;
   late final TextEditingController _recipeNameController;
   late String _category;
@@ -77,11 +112,15 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
     _unit = item?.unit ?? 'pcs';
     _storage = item?.storage ?? 'chiller';
     _expiryDate = item?.expiryDate;
+    widget.ingredientNames?.then((names) {
+      if (mounted) setState(() => _ingredientNames = names);
+    });
   }
 
   @override
   void dispose() {
     _nameController.dispose();
+    _nameFocus.dispose();
     _quantityController.dispose();
     _recipeNameController.dispose();
     super.dispose();
@@ -116,6 +155,37 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
         storage: _storage,
         expiryDate: _expiryDate!,
         recipeName: _recipeNameController.text.trim(),
+      ),
+    );
+  }
+
+  /// Kolom nama bahan + daftar saran di bawahnya saat mengetik.
+  Widget _buildNameField() {
+    return LayoutBuilder(
+      builder: (context, constraints) => RawAutocomplete<String>(
+        textEditingController: _nameController,
+        focusNode: _nameFocus,
+        optionsBuilder: (value) =>
+            matchIngredientNames(_ingredientNames, value.text),
+        fieldViewBuilder: (context, controller, focusNode, onSubmitted) =>
+            TextFormField(
+              controller: controller,
+              focusNode: focusNode,
+              maxLength: 100,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: _decoration(hint: 'e.g. Eggs, Carrots...'),
+              onFieldSubmitted: (_) => onSubmitted(),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Ingredient name is required.'
+                  : null,
+            ),
+        optionsViewBuilder: (context, onSelected, options) =>
+            _IngredientSuggestions(
+              width: constraints.maxWidth,
+              query: _nameController.text.trim(),
+              options: options.toList(),
+              onSelected: onSelected,
+            ),
       ),
     );
   }
@@ -240,15 +310,7 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
               _LabeledField(
                 label: 'Ingredient Name',
                 required: true,
-                child: TextFormField(
-                  controller: _nameController,
-                  maxLength: 100,
-                  textCapitalization: TextCapitalization.sentences,
-                  decoration: _decoration(hint: 'e.g. Eggs, Carrots...'),
-                  validator: (v) => (v == null || v.trim().isEmpty)
-                      ? 'Ingredient name is required.'
-                      : null,
-                ),
+                child: _buildNameField(),
               ),
               _LabeledField(
                 label: 'Category',
@@ -482,6 +544,90 @@ class _StorageTile extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Kotak saran nama bahan (muncul di bawah kolom nama saat mengetik).
+class _IngredientSuggestions extends StatelessWidget {
+  const _IngredientSuggestions({
+    required this.width,
+    required this.query,
+    required this.options,
+    required this.onSelected,
+  });
+
+  final double width;
+  final String query;
+  final List<String> options;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final highlighted = AutocompleteHighlightedOption.of(context);
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Material(
+          color: Colors.white,
+          elevation: 6,
+          shadowColor: const Color(0x33000000),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: _inputBorder),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: 240, maxWidth: width),
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              shrinkWrap: true,
+              itemCount: options.length,
+              itemBuilder: (context, index) {
+                final name = options[index];
+                return InkWell(
+                  onTap: () => onSelected(name),
+                  child: Container(
+                    color: index == highlighted
+                        ? _panel.withValues(alpha: 0.6)
+                        : null,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 11,
+                    ),
+                    child: _highlightMatch(name),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Bagian nama yang cocok dengan ketikan user dibuat tebal.
+  Widget _highlightMatch(String name) {
+    const base = TextStyle(color: _ink, fontSize: 14);
+    final start = name.toLowerCase().indexOf(query.toLowerCase());
+    if (query.isEmpty || start < 0) return Text(name, style: base);
+    final end = start + query.length;
+    return Text.rich(
+      TextSpan(
+        style: base,
+        children: [
+          TextSpan(text: name.substring(0, start)),
+          TextSpan(
+            text: name.substring(start, end),
+            style: const TextStyle(
+              fontWeight: FontWeight.w700,
+              color: _deepRed,
+            ),
+          ),
+          TextSpan(text: name.substring(end)),
+        ],
       ),
     );
   }

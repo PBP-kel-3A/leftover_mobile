@@ -130,6 +130,29 @@ class PantryService {
     throw _unexpected;
   }
 
+  List<String>? _ingredientNames;
+
+  /// Saran nama bahan untuk kolom "Ingredient Name" (daftar bahan
+  /// TheMealDB dari Django). Disimpan setelah berhasil diambil sekali.
+  /// Saran hanya pelengkap: kalau gagal, kembalikan list kosong.
+  Future<List<String>> getIngredientNames() async {
+    final cached = _ingredientNames;
+    if (cached != null) return cached;
+    try {
+      final response = await _send(
+        (headers) =>
+            _client.get('${_basePath}ingredient-names/', headers: headers),
+      );
+      final names = response is Map ? response['names'] : null;
+      if (names is! List) return const [];
+      return _ingredientNames = List<String>.unmodifiable(
+        names.whereType<String>(),
+      );
+    } on PantryException {
+      return const [];
+    }
+  }
+
   /// Pasang header token, lalu ubah error HTTP / jaringan jadi pesan
   /// yang bisa dibaca user.
   Future<dynamic> _send(

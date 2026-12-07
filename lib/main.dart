@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:leftover_mobile/screens/main_screen.dart';
+import 'package:leftover_mobile/screens/splash_screen.dart';
 
 void main() {
   runApp(const LeftOverApp());
@@ -10,6 +10,34 @@ void main() {
 
 class LeftOverApp extends StatelessWidget {
   const LeftOverApp({super.key});
+
+  // Plus Jakarta Sans untuk body, subtitle, label, dan tombol.
+  // Montserrat untuk display, headline, dan title.
+  static TextTheme get _leftoverTextTheme {
+    final jakartaSans = ThemeData.light().textTheme.apply(
+      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+    );
+
+    return jakartaSans.copyWith(
+      displayLarge: GoogleFonts.montserrat(textStyle: jakartaSans.displayLarge),
+      displayMedium: GoogleFonts.montserrat(
+        textStyle: jakartaSans.displayMedium,
+      ),
+      displaySmall: GoogleFonts.montserrat(textStyle: jakartaSans.displaySmall),
+      headlineLarge: GoogleFonts.montserrat(
+        textStyle: jakartaSans.headlineLarge,
+      ),
+      headlineMedium: GoogleFonts.montserrat(
+        textStyle: jakartaSans.headlineMedium,
+      ),
+      headlineSmall: GoogleFonts.montserrat(
+        textStyle: jakartaSans.headlineSmall,
+      ),
+      titleLarge: GoogleFonts.montserrat(textStyle: jakartaSans.titleLarge),
+      titleMedium: GoogleFonts.montserrat(textStyle: jakartaSans.titleMedium),
+      titleSmall: GoogleFonts.montserrat(textStyle: jakartaSans.titleSmall),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +48,7 @@ class LeftOverApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,
-          fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+          textTheme: _leftoverTextTheme,
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF315D47),
             primary: const Color(0xFF315D47),
@@ -32,7 +60,7 @@ class LeftOverApp extends StatelessWidget {
             centerTitle: true,
           ),
         ),
-        home: const MainScreen(),
+        home: const SplashScreen(),
       ),
     );
   }

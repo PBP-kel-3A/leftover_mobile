@@ -53,6 +53,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.17.1
   json_serializable: ^6.15.2
+  flutter_native_splash: ^2.4.8
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -97,3 +98,11 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Splash bawaan Android/iOS/web (sebelum Flutter jalan): warna latar saja,
+# supaya langsung nyambung ke animasi SplashScreen tanpa layar putih.
+flutter_native_splash:
+  color: "#284637"
+  android_12:
+    color: "#284637"
+  web: true

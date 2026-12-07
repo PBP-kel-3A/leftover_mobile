@@ -9,3 +9,8 @@ const String registerUrl = '$apiBaseUrl/api/auth/register/';
 const String logoutUrl = '$apiBaseUrl/api/auth/logout/';
 
 const String reviewsUrl = '$apiBaseUrl/api/reviews/';
+
+const String shoppingUrl = '$apiBaseUrl/api/shopping/';
+const String shoppingTransferUrl = '$apiBaseUrl/api/shopping/transfer/';
+String shoppingToggleUrl(int id) => '$apiBaseUrl/api/shopping/$id/toggle/';
+String shoppingDeleteUrl(int id) => '$apiBaseUrl/api/shopping/$id/delete/';

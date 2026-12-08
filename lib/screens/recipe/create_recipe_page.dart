@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class CreateRecipePage extends StatefulWidget {
   const CreateRecipePage({super.key, this.token, this.recipe});
@@ -147,7 +148,7 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
     TextInputType keyboardType = TextInputType.text,
   }) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.only(bottom: AppSpacing.content),
       child: TextFormField(
         key: ValueKey(label),
         controller: controller,
@@ -168,7 +169,9 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
           labelText: required ? '$label *' : label,
           hintText: hint,
           alignLabelWithHint: maxLines > 1,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.control),
+          ),
         ),
       ),
     );
@@ -176,12 +179,15 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
 
   Widget _buildSectionTitle(String title) {
     return Padding(
-      padding: const EdgeInsets.only(top: 12, bottom: 16),
+      padding: const EdgeInsets.only(
+        top: AppSpacing.content,
+        bottom: AppSpacing.content,
+      ),
       child: Text(
         title,
         style: GoogleFonts.montserrat(
           textStyle: const TextStyle(
-            fontSize: 18,
+            fontSize: 20,
             fontWeight: FontWeight.bold,
             color: _primaryGreen,
           ),

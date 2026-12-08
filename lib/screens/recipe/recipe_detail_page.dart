@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
@@ -204,7 +204,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Detail Resep')),
+      appBar: AppBar(title: const Text('Recipe details')),
       body: Stack(
         children: [
           SingleChildScrollView(
@@ -215,7 +215,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   Image.network(
                     recipe.imageUrl!,
                     width: double.infinity,
-                    height: 250,
+                    height: 232,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return const SizedBox(
@@ -228,19 +228,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                   ),
 
                 Padding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.all(AppSpacing.page),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        recipe.name,
-                        style: GoogleFonts.montserrat(
-                          textStyle: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                      Text(recipe.name, style: AppTextStyles.pageTitle),
 
                       const SizedBox(height: 16),
 
@@ -338,19 +330,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         ),
                       ],
 
-                      const SizedBox(height: 28),
+                      const SizedBox(height: AppSpacing.section),
 
-                      Text(
-                        'Ingredients',
-                        style: GoogleFonts.montserrat(
-                          textStyle: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                      Text('Ingredients', style: AppTextStyles.sectionTitle),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.content),
 
                       if (recipe.ingredients.isEmpty)
                         const Text('No ingredients available.')
@@ -373,7 +357,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                                             ingredient.measure!.isEmpty
                                         ? ingredient.name
                                         : '${ingredient.name} - ${ingredient.measure}',
-                                    style: const TextStyle(fontSize: 15),
+                                    style: AppTextStyles.theme.bodyLarge,
                                   ),
                                 ),
                               ],
@@ -381,29 +365,21 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                           ),
                         ),
 
-                      const SizedBox(height: 28),
+                      const SizedBox(height: AppSpacing.section),
 
-                      Text(
-                        'Instructions',
-                        style: GoogleFonts.montserrat(
-                          textStyle: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
+                      Text('Instructions', style: AppTextStyles.sectionTitle),
 
-                      const SizedBox(height: 12),
+                      const SizedBox(height: AppSpacing.content),
 
                       Text(
                         recipe.instructions == null ||
                                 recipe.instructions!.isEmpty
                             ? 'No instructions available.'
                             : recipe.instructions!,
-                        style: const TextStyle(fontSize: 15, height: 1.6),
+                        style: AppTextStyles.theme.bodyLarge,
                       ),
 
-                      const SizedBox(height: 28),
+                      const SizedBox(height: AppSpacing.section),
 
                       if (recipe.youtubeUrl != null &&
                           recipe.youtubeUrl!.isNotEmpty)

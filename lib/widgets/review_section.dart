@@ -4,6 +4,7 @@ import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/models/review.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class ReviewSection extends StatefulWidget {
   final int recipeId;
@@ -265,10 +266,7 @@ class _ReviewSectionState extends State<ReviewSection> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Reviews & Ratings',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
+                Text('Reviews & Ratings', style: AppTextStyles.sectionTitle),
                 if (_reviews.isNotEmpty)
                   Row(
                     children: [
@@ -290,7 +288,7 @@ class _ReviewSectionState extends State<ReviewSection> {
                 icon: const Icon(Icons.rate_review, size: 18),
                 label: const Text('Write a Review'),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF335F49),
+                  backgroundColor: AppColors.forest,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -299,7 +297,7 @@ class _ReviewSectionState extends State<ReviewSection> {
               ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.content),
         if (_isLoading)
           const Center(child: CircularProgressIndicator())
         else if (_error != null)
@@ -324,12 +322,12 @@ class _ReviewSectionState extends State<ReviewSection> {
                 _currentUserId != null && review.user == _currentUserId;
 
             return Card(
-              margin: const EdgeInsets.only(bottom: 12),
+              margin: const EdgeInsets.only(bottom: AppSpacing.item),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(AppRadius.control),
               ),
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(AppSpacing.content),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

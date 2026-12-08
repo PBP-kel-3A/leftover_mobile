@@ -8,6 +8,12 @@ const String apiBaseUrl = String.fromEnvironment(
 // AUTHENTICATION API
 // ==========================================
 
+const String reviewsUrl = '$apiBaseUrl/api/reviews/';
+
+const String shoppingUrl = '$apiBaseUrl/api/shopping/';
+const String shoppingTransferUrl = '$apiBaseUrl/api/shopping/transfer/';
+String shoppingToggleUrl(int id) => '$apiBaseUrl/api/shopping/$id/toggle/';
+String shoppingDeleteUrl(int id) => '$apiBaseUrl/api/shopping/$id/delete/';
 const String loginPath = '/api/auth/login/';
 const String registerPath = '/api/auth/register/';
 const String logoutPath = '/api/auth/logout/';

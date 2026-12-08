@@ -7,6 +7,7 @@ import 'package:leftover_mobile/screens/main_screen.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_form_sheet.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_recipe_results_page.dart';
 import 'package:leftover_mobile/services/pantry/pantry_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 /// Versi Flutter dari halaman pantry/pantry_list.html (Django).
 class PantryTrackerPage extends StatefulWidget {
@@ -293,17 +294,21 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       floatingActionButton: _loggedIn
-          ? FloatingActionButton.extended(
-              onPressed: _addItem,
-              backgroundColor: PantryColors.deepRed,
-              foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
-              icon: const Icon(Icons.add),
-              label: const Text(
-                'Add Ingredient',
-                style: TextStyle(fontWeight: FontWeight.w600),
+          ? Padding(
+              // Keep this action clear of MainScreen's floating navigation.
+              padding: const EdgeInsets.only(bottom: 82),
+              child: FloatingActionButton.extended(
+                onPressed: _addItem,
+                backgroundColor: PantryColors.deepRed,
+                foregroundColor: Colors.white,
+                shape: const StadiumBorder(),
+                icon: const Icon(Icons.add),
+                label: const Text(
+                  'Add Ingredient',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
             )
           : null,
@@ -315,7 +320,7 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
           slivers: [
             const SliverToBoxAdapter(child: _PantryHero()),
             ..._buildBodySlivers(),
-            const SliverToBoxAdapter(child: SizedBox(height: 96)),
+            const SliverToBoxAdapter(child: SizedBox(height: 144)),
           ],
         ),
       ),
@@ -338,15 +343,20 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
     }
     return [
       SliverPadding(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 0),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.page,
+          AppSpacing.section,
+          AppSpacing.page,
+          0,
+        ),
         sliver: SliverList.list(
           children: [
             _buildSummary(),
-            const SizedBox(height: 24),
+            const SizedBox(height: AppSpacing.section),
             _buildToolbar(),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.item),
             _buildFindButton(),
-            const SizedBox(height: 18),
+            const SizedBox(height: AppSpacing.content),
             _buildTableCard(),
             if (_items.isNotEmpty)
               const Padding(
@@ -442,7 +452,7 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
       children: [
         Expanded(
           child: _StatCard(
-            label: 'Total Ingredients Stored',
+            label: 'Total Ingredients',
             value: total,
             unit: total == 1 ? 'item' : 'items',
             note: 'Across fridge, freezer & shelf',
@@ -996,31 +1006,26 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
 
 /// Warna dari static/css/pantry.css.
 class PantryColors {
-  static const darkGreen = Color(0xFF274636);
+  static const darkGreen = AppColors.forest;
   static const sage = Color(0xFF74A480);
-  static const cream = Color(0xFFF9F7F1);
-  static const deepRed = Color(0xFF7C1A0F);
+  static const cream = AppColors.cream;
+  static const deepRed = AppColors.tomato;
   static const deepRedInk = Color(0xFF5D140B);
   static const deepRedNight = Color(0xFF360C07);
   static const lightGreen = Color(0xFFD2FFE2);
   static const lightPink = Color(0xFFF9CFCA);
   static const panel = Color(0xFFECE5D3);
-  static const line = Color(0xFFE2D9BD);
+  static const line = AppColors.border;
   static const cardGreen = Color(0xFFDDFEE1);
   static const cardPink = Color(0xFFFFE9E6);
-  static const tileGreen = Color(0xFF3E7458);
-  static const ink = Color(0xFF1E1B19);
-  static const muted = Color(0xFF6B665E);
+  static const tileGreen = AppColors.leaf;
+  static const ink = AppColors.ink;
+  static const muted = AppColors.muted;
 }
 
 class PantryText {
   static TextStyle heading(double size, {Color color = PantryColors.ink}) =>
-      GoogleFonts.montserrat(
-        fontSize: size,
-        fontWeight: FontWeight.w700,
-        color: color,
-        height: 1.2,
-      );
+      AppTextStyles.theme.headlineSmall!.copyWith(fontSize: size, color: color);
 
   static const tableHead = TextStyle(
     fontSize: 13,
@@ -1037,32 +1042,39 @@ class _PantryHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     return Container(
-      padding: EdgeInsets.fromLTRB(24, topInset + 36, 24, 36),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        topInset + AppSpacing.section,
+        AppSpacing.page,
+        AppSpacing.section,
+      ),
       decoration: const BoxDecoration(
         // linear-gradient(24deg, ...) di CSS: dari kiri bawah ke kanan atas
         gradient: LinearGradient(
           begin: Alignment(-0.45, 1),
           end: Alignment(0.45, -1),
           // Versi lebih muda dari gradasi web supaya teks tetap terbaca
-          colors: [PantryColors.cream, Color(0xFFDCEBDF), Color(0xFFB5D3BD)],
+          colors: [AppColors.cream, AppColors.heroMiddle, AppColors.heroEnd],
           stops: [0, 0.55, 1],
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             'Pantry Tracker',
-            style: PantryText.heading(28, color: PantryColors.deepRedInk),
+            style: AppTextStyles.pageTitle.copyWith(
+              color: PantryColors.deepRedInk,
+            ),
           ),
           const SizedBox(height: 10),
           const Text(
             'Track the shelf life of your ingredients with ease. Get cooking '
             'suggestions and early notifications before food goes to waste!',
             style: TextStyle(
-              fontSize: 14.5,
-              height: 1.55,
+              fontSize: 14,
+              height: 1.5,
               color: Color(0xFF3C4A40),
             ),
           ),

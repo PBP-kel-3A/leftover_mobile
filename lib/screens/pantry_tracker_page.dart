@@ -768,9 +768,9 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
                       visualDensity: VisualDensity.compact,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                     ),
-                    child: Text(
-                      '${_selectedIds.length} selected · Clear',
-                      style: const TextStyle(
+                    child: const Text(
+                      'Clear',
+                      style: TextStyle(
                         fontSize: 12.5,
                         fontWeight: FontWeight.w600,
                       ),

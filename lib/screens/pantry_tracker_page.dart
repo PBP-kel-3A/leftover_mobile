@@ -480,8 +480,8 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
             foreground: PantryColors.deepRed,
             iconBackground: PantryColors.deepRed,
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 

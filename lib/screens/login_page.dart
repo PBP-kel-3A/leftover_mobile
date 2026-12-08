@@ -1,19 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
 import 'package:leftover_mobile/config.dart';
+import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/screens/main_screen.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback? onLoginSuccess;
   final VoidCallback? onSwitchToRegister;
 
-  const LoginPage({
-    super.key,
-    this.onLoginSuccess,
-    this.onSwitchToRegister,
-  });
+  const LoginPage({super.key, this.onLoginSuccess, this.onSwitchToRegister});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -33,68 +29,77 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  Future<void> _handleLogin(CookieRequest request) async {
-    if (!_formKey.currentState!.validate()) return;
+  void _showMessage(String message, {bool success = false}) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: Color(success ? 0xFF264736 : 0xFF7A1A0F),
+        ),
+      );
+  }
 
+  Future<void> _handleLogin() async {
+    if (_isLoading || !_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
-
+    final api = ApiClient();
     try {
-      final response = await request.login(
-        loginUrl,
-        {
+      final response = await api.post(
+        loginPath,
+        body: {
           'username': _usernameController.text.trim(),
           'password': _passwordController.text,
         },
       );
-
       if (!mounted) return;
-
-      if (request.loggedIn) {
-        final message = response['message'] ?? 'Login berhasil!';
-        final uname = response['username'] ?? _usernameController.text;
-
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text('$message Selamat datang, $uname.'),
-              backgroundColor: const Color(0xFF264736),
-            ),
-          );
-
-        if (widget.onLoginSuccess != null) {
-          widget.onLoginSuccess!();
-        } else {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MainScreen()),
-          );
-        }
+      if (response is! Map<String, dynamic> ||
+          response['status'] != true ||
+          response['token'] is! String ||
+          (response['token'] as String).trim().isEmpty ||
+          response['user_id'] is! int ||
+          response['username'] is! String) {
+        _showMessage('Invalid login response. Please try again.');
+        return;
+      }
+      final username = response['username'] as String;
+      await AuthStorage.saveAuth(
+        token: response['token'] as String,
+        username: username,
+        userId: response['user_id'] as int,
+        isSuperuser: response['is_superuser'] == true,
+        isStaff: response['is_staff'] == true,
+      );
+      if (!mounted) return;
+      _showMessage('Welcome back, $username!', success: true);
+      if (widget.onLoginSuccess != null) {
+        widget.onLoginSuccess!();
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(response['message'] ?? 'Username atau password salah.'),
-            backgroundColor: const Color(0xFF7A1A0F),
-          ),
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const MainScreen()),
         );
       }
-    } catch (e) {
+    } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal terhubung ke server: $e'),
-          backgroundColor: const Color(0xFF7A1A0F),
-        ),
-      );
+      _showMessage(switch (e.statusCode) {
+        401 || 403 => 'Invalid username or password, or inactive account.',
+        400 => 'Please check your username and password.',
+        408 => 'Connection timed out. Please try again.',
+        0 => 'Unable to connect to the server.',
+        _ => 'Unable to log in. Please try again.',
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage('Unable to complete login. Please try again.');
     } finally {
+      api.close();
       if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final request = context.watch<CookieRequest>();
-
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
@@ -112,14 +117,14 @@ class _LoginPageState extends State<LoginPage> {
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 400),
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 32,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: const Color(0xFF15281E),
-                    width: 3,
-                  ),
+                  border: Border.all(color: const Color(0xFF15281E), width: 3),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.12),
@@ -181,8 +186,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         validator: (value) =>
                             (value == null || value.trim().isEmpty)
-                                ? 'Username wajib diisi'
-                                : null,
+                            ? 'Username is required'
+                            : null,
                       ),
                       const SizedBox(height: 18),
 
@@ -223,19 +228,17 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                           ),
                         ),
-                        validator: (value) =>
-                            (value == null || value.isEmpty)
-                                ? 'Password wajib diisi'
-                                : null,
+                        validator: (value) => (value == null || value.isEmpty)
+                            ? 'Password is required'
+                            : null,
                       ),
                       const SizedBox(height: 24),
 
-                      // Tombol Sign In
+                      // Sign In button
                       SizedBox(
                         height: 48,
                         child: ElevatedButton(
-                          onPressed:
-                              _isLoading ? null : () => _handleLogin(request),
+                          onPressed: _isLoading ? null : _handleLogin,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF335F49),
                             foregroundColor: Colors.white,
@@ -264,9 +267,11 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                       const SizedBox(height: 20),
 
-                      // Link Sign Up
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      // Link back to Sign In
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
                         children: [
                           const Text(
                             "Don't have an account? ",
@@ -277,6 +282,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           GestureDetector(
                             onTap: () {
+                              if (_isLoading) return;
                               if (widget.onSwitchToRegister != null) {
                                 widget.onSwitchToRegister!();
                               } else {
@@ -305,6 +311,25 @@ class _LoginPageState extends State<LoginPage> {
               ),
             ),
           ),
+          if (Navigator.of(context).canPop())
+            Positioned(
+              top: 16,
+              left: 16,
+              child: SafeArea(
+                child: Material(
+                  color: const Color(0xFFE5E7EB),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Color(0xFF374151),
+                    ),
+                    tooltip: 'Back',
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );

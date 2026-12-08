@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/models/recipe.dart';
+import 'package:leftover_mobile/models/review.dart';
+import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/screens/recipe/recipe_detail_page.dart';
 import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class KatalogResepPage extends StatefulWidget {
   const KatalogResepPage({super.key});
@@ -29,10 +33,10 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   final List<String> _selectedIngredients = [];
   String? _selectedCategory;
 
-  static const Color _primaryGreen = Color(0xFF315D47);
-  static const Color _darkGreen = Color(0xFF244A39);
-  static const Color _darkRed = Color(0xFF811D10);
-  static const Color _cream = Color(0xFFF7F5EF);
+  static const Color _primaryGreen = AppColors.forest;
+  static const Color _darkGreen = AppColors.forest;
+  static const Color _darkRed = AppColors.tomato;
+  static const Color _cream = AppColors.cream;
   static const List<Map<String, String>> _quickIngredients = [
     {'label': '🥚  Egg', 'value': 'Egg'},
     {'label': '🍗  Chicken', 'value': 'Chicken'},
@@ -44,6 +48,8 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   bool _isLoggedIn = false;
   bool _isLoadingAuth = true;
   final FavoriteService _favoriteService = FavoriteService();
+  final ApiClient _reviewApi = ApiClient();
+  final Map<int, Future<List<Review>>> _reviewsByRecipe = {};
   final Map<int, int> _favoriteIdsByRecipe = {};
   final Set<int> _busyRecipeIds = {};
   bool _isLoadingFavoriteStatus = false;
@@ -170,7 +176,78 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     await _applyFilters();
   }
 
-  Future<void> _reloadRecipes() => _applyFilters();
+  Future<void> _reloadRecipes() {
+    _reviewsByRecipe.clear();
+    return _applyFilters();
+  }
+
+  Future<List<Review>> _loadReviews(int recipeId) async {
+    final response = await _reviewApi.get(
+      reviewsPath,
+      queryParameters: {'recipe': recipeId.toString()},
+    );
+    if (response is! List) {
+      throw const FormatException('Invalid reviews response');
+    }
+    return response
+        .map((item) => Review.fromJson(item as Map<String, dynamic>))
+        .toList();
+  }
+
+  Widget _buildRecipeRating(Recipe recipe) {
+    final recipeId = recipe.id;
+    if (recipeId == null) return const SizedBox.shrink();
+    final reviews = _reviewsByRecipe.putIfAbsent(
+      recipeId,
+      () => _loadReviews(recipeId),
+    );
+    return FutureBuilder<List<Review>>(
+      future: reviews,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox(height: 18);
+        }
+        if (snapshot.hasError) {
+          return const Text(
+            'Reviews unavailable',
+            style: TextStyle(color: AppColors.muted, fontSize: 10),
+          );
+        }
+        final items = snapshot.data ?? const <Review>[];
+        if (items.isEmpty) {
+          return const Row(
+            children: [
+              Icon(Icons.star, size: 14, color: Color(0xFFD9D2C4)),
+              SizedBox(width: 4),
+              Text(
+                'Belum ada ulasan',
+                style: TextStyle(color: AppColors.muted, fontSize: 10),
+              ),
+            ],
+          );
+        }
+        final average =
+            items.map((review) => review.rating).reduce((a, b) => a + b) /
+            items.length;
+        return Row(
+          children: [
+            const Icon(Icons.star, size: 14, color: Color(0xFF8B7134)),
+            const SizedBox(width: 4),
+            Text(
+              '${average.toStringAsFixed(1)} (${items.length} ulasan)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 10,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 
   void _toggleQuickIngredient(String value) {
     setState(() {
@@ -654,6 +731,7 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     _scrollController.dispose();
     _recipeService.close();
     _favoriteService.close();
+    _reviewApi.close();
     super.dispose();
   }
 
@@ -674,21 +752,11 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
             SliverPersistentHeader(
               pinned: true,
               delegate: _CompactSearchHeaderDelegate(
-                child: AnimatedSlide(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  offset: _showCompactSearch
-                      ? Offset.zero
-                      : const Offset(0, -0.08),
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeOut,
-                    opacity: _showCompactSearch ? 1 : 0,
-                    child: IgnorePointer(
-                      ignoring: !_showCompactSearch,
-                      child: _buildCompactSearchBar(),
-                    ),
-                  ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 180),
+                  child: _showCompactSearch
+                      ? _buildCompactSearchBar()
+                      : _buildAllMenuTitle(),
                 ),
               ),
             ),
@@ -740,14 +808,19 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
             } else {
               slivers.add(
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.page,
+                    AppSpacing.content,
+                    AppSpacing.page,
+                    144,
+                  ),
                   sliver: SliverGrid(
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 14,
-                          childAspectRatio: 0.73,
+                          crossAxisSpacing: AppSpacing.item,
+                          mainAxisSpacing: AppSpacing.item,
+                          childAspectRatio: 0.66,
                         ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) => _buildRecipeCard(recipes[index]),
@@ -769,168 +842,100 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
           );
         },
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          AnimatedSlide(
-            duration: const Duration(milliseconds: 220),
-            offset: _showScrollToTop ? Offset.zero : const Offset(0, 0.5),
-            child: AnimatedOpacity(
+      floatingActionButton: Padding(
+        // MainScreen draws its floating navigation above this page's Scaffold.
+        padding: const EdgeInsets.only(bottom: 82),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            AnimatedSlide(
               duration: const Duration(milliseconds: 220),
-              opacity: _showScrollToTop ? 1 : 0,
-              child: IgnorePointer(
-                ignoring: !_showScrollToTop,
-                child: FloatingActionButton.small(
-                  heroTag: 'scrollToTopButton',
-                  onPressed: _scrollToTop,
-                  backgroundColor: _darkRed,
-                  foregroundColor: Colors.white,
-                  tooltip: 'Back to top',
-                  child: const Icon(Icons.arrow_upward),
+              offset: _showScrollToTop ? Offset.zero : const Offset(0, 0.5),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 220),
+                opacity: _showScrollToTop ? 1 : 0,
+                child: IgnorePointer(
+                  ignoring: !_showScrollToTop,
+                  child: FloatingActionButton.small(
+                    heroTag: 'scrollToTopButton',
+                    onPressed: _scrollToTop,
+                    backgroundColor: _darkRed,
+                    foregroundColor: Colors.white,
+                    tooltip: 'Back to top',
+                    child: const Icon(Icons.arrow_upward),
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          FloatingActionButton.extended(
-            heroTag: 'addRecipeButton',
-            onPressed: _isLoadingAuth ? null : _openCreateRecipePage,
-            backgroundColor: _primaryGreen,
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.add),
-            label: const Text('Add Recipe'),
-          ),
-        ],
+            const SizedBox(height: 12),
+            FloatingActionButton.extended(
+              heroTag: 'addRecipeButton',
+              onPressed: _isLoadingAuth ? null : _openCreateRecipePage,
+              backgroundColor: _darkRed,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+              icon: const Icon(Icons.add),
+              label: const Text('Add Recipe'),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildAllMenuTitle() {
+    return Container(
+      key: const ValueKey('all-menu-title'),
+      height: 56,
+      color: Colors.white,
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+      alignment: Alignment.centerLeft,
+      child: Text('All menu', style: AppTextStyles.sectionTitle),
     );
   }
 
   Widget _buildCompactSearchBar() {
     return Material(
-      color: const Color(0xFFF1F0E7),
-      elevation: 4,
+      key: const ValueKey('compact-search'),
+      color: Colors.white,
+      elevation: 2,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.page,
+          vertical: 6,
+        ),
+        child: Row(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 42,
-                    child: TextField(
-                      controller: _searchController,
-                      textInputAction: TextInputAction.search,
-                      onSubmitted: (_) => _applyFilters(),
-                      decoration: InputDecoration(
-                        hintText: 'Search recipes...',
-                        hintStyle: const TextStyle(
-                          color: Colors.black45,
-                          fontSize: 13,
-                        ),
-                        prefixIcon: const Icon(
-                          Icons.search,
-                          color: Colors.black45,
-                          size: 21,
-                        ),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(15),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
+            Expanded(
+              child: SizedBox(
+                height: 42,
+                child: TextField(
+                  controller: _searchController,
+                  textInputAction: TextInputAction.search,
+                  onSubmitted: (_) => _applyFilters(),
+                  decoration: InputDecoration(
+                    hintText: 'Search recipes...',
+                    prefixIcon: const Icon(Icons.search),
+                    contentPadding: EdgeInsets.zero,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
                     ),
                   ),
                 ),
-                const SizedBox(width: 9),
-                _compactActionButton(
-                  icon: Icons.tune,
-                  tooltip: 'Filter by category',
-                  onTap: _openFilterSheet,
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 7),
-            Row(
-              children: [
-                InkWell(
-                  onTap: _openIngredientsSheet,
-                  borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: _primaryGreen,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        Icon(Icons.add, color: Colors.white, size: 15),
-                        SizedBox(width: 3),
-                        Text(
-                          'Ingredients',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (_selectedIngredients.isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: SizedBox(
-                      height: 32,
-                      child: ListView.separated(
-                        scrollDirection: Axis.horizontal,
-                        itemCount: _selectedIngredients.length,
-                        separatorBuilder: (_, __) => const SizedBox(width: 5),
-                        itemBuilder: (context, index) {
-                          final ingredient = _selectedIngredients[index];
-                          return InputChip(
-                            label: Text(
-                              ingredient,
-                              style: const TextStyle(fontSize: 10),
-                            ),
-                            onDeleted: () {
-                              setState(
-                                () => _selectedIngredients.remove(ingredient),
-                              );
-                              _applyFilters();
-                            },
-                            deleteIconColor: _darkRed,
-                            backgroundColor: const Color(0xFFE3EFE5),
-                            visualDensity: VisualDensity.compact,
-                            materialTapTargetSize:
-                                MaterialTapTargetSize.shrinkWrap,
-                            padding: EdgeInsets.zero,
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ] else ...[
-                  const SizedBox(width: 8),
-                  const Expanded(
-                    child: Text(
-                      'Choose what you have at home',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: Colors.black54, fontSize: 11),
-                    ),
-                  ),
-                ],
-              ],
+            const SizedBox(width: AppSpacing.compact),
+            _compactActionButton(
+              icon: Icons.tune,
+              tooltip: 'Filter by category',
+              onTap: _openFilterSheet,
+            ),
+            const SizedBox(width: AppSpacing.compact),
+            _compactActionButton(
+              icon: Icons.kitchen_outlined,
+              tooltip: 'Filter by ingredients',
+              onTap: _openIngredientsSheet,
             ),
           ],
         ),
@@ -961,22 +966,62 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     );
   }
 
+  Widget _buildQuickIngredientChip(Map<String, String> ingredient) {
+    final value = ingredient['value']!;
+    final selected = _selectedIngredients.any(
+      (item) => item.toLowerCase() == value.toLowerCase(),
+    );
+
+    return Material(
+      color: Colors.transparent,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: () => _toggleQuickIngredient(value),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          width: double.infinity,
+          height: 36,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          decoration: ShapeDecoration(
+            color: selected ? AppColors.darkMaroon : Colors.white,
+            shape: const StadiumBorder(),
+          ),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              ingredient['label']!,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: selected ? Colors.white : AppColors.ink,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildSearchSection() {
     return Container(
       width: double.infinity,
       decoration: const BoxDecoration(
         gradient: LinearGradient(
-          colors: [Color(0xFFF1F0E7), Color(0xFF6F9D87)],
+          colors: [AppColors.cream, AppColors.heroMiddle, AppColors.heroEnd],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(42)),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
       padding: EdgeInsets.fromLTRB(
-        20,
-        MediaQuery.of(context).padding.top + 20,
-        20,
-        24,
+        AppSpacing.page,
+        MediaQuery.of(context).padding.top + AppSpacing.section,
+        AppSpacing.page,
+        AppSpacing.content,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -992,16 +1037,16 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
                       "What's on the menu today?",
                       style: GoogleFonts.montserrat(
                         textStyle: TextStyle(
-                          color: Color(0xFF64251D),
-                          fontSize: 20,
+                          color: AppColors.tomato,
+                          fontSize: 24,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
                     ),
-                    SizedBox(height: 5),
+                    SizedBox(height: AppSpacing.compact),
                     Text(
                       "Let's raid the pantry!",
-                      style: TextStyle(color: Color(0xFF64251D), fontSize: 17),
+                      style: TextStyle(color: Color(0xFF4E4844), fontSize: 14),
                     ),
                   ],
                 ),
@@ -1009,18 +1054,18 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
               const SizedBox(width: 10),
               Image.asset(
                 'assets/images/Header-recipe.png',
-                width: 64,
-                height: 64,
+                width: 40,
+                height: 40,
                 fit: BoxFit.contain,
               ),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: AppSpacing.content),
           Row(
             children: [
               Expanded(
                 child: SizedBox(
-                  height: 48,
+                  height: 44,
                   child: TextField(
                     controller: _searchController,
                     textInputAction: TextInputAction.search,
@@ -1037,7 +1082,7 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
                       ),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 10),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(18),
                         borderSide: BorderSide.none,
@@ -1046,29 +1091,29 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: AppSpacing.compact),
               Material(
                 color: _darkRed,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppRadius.control),
                 child: InkWell(
                   onTap: _openFilterSheet,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.control),
                   child: const SizedBox(
-                    width: 52,
-                    height: 48,
-                    child: Icon(Icons.tune, color: Colors.white, size: 27),
+                    width: 46,
+                    height: 44,
+                    child: Icon(Icons.tune, color: Colors.white, size: 24),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.item),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: _darkRed,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(AppRadius.card),
               boxShadow: [
                 BoxShadow(
                   color: Colors.black.withValues(alpha: 0.12),
@@ -1090,49 +1135,26 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 7,
-                  runSpacing: 8,
-                  children: _quickIngredients.map((ingredient) {
-                    final value = ingredient['value']!;
-                    final selected = _selectedIngredients.any(
-                      (item) => item.toLowerCase() == value.toLowerCase(),
-                    );
-
-                    return InkWell(
-                      onTap: () => _toggleQuickIngredient(value),
-                      borderRadius: BorderRadius.circular(12),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 150),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 9,
-                        ),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? const Color(0xFFF3DCD3)
-                              : Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: selected
-                              ? Border.all(color: const Color(0xFFFFB79F))
-                              : null,
-                        ),
-                        child: Text(
-                          ingredient['label']!,
-                          style: const TextStyle(
-                            color: Color(0xFF54251F),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (
+                      var index = 0;
+                      index < _quickIngredients.length;
+                      index++
+                    ) ...[
+                      if (index > 0) const SizedBox(width: 4),
+                      Expanded(
+                        child: _buildQuickIngredientChip(
+                          _quickIngredients[index],
                         ),
                       ),
-                    );
-                  }).toList(),
+                    ],
+                  ],
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 SizedBox(
-                  height: 44,
+                  height: 40,
                   child: TextField(
                     controller: _ingredientController,
                     textInputAction: TextInputAction.done,
@@ -1155,7 +1177,7 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
                       ),
                       filled: true,
                       fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                      contentPadding: EdgeInsets.zero,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(24),
                         borderSide: BorderSide.none,
@@ -1212,11 +1234,13 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
   Widget _buildRecipeCard(Recipe recipe) {
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 3,
-      shadowColor: Colors.black.withValues(alpha: 0.16),
-      color: const Color(0xFFECEEEA),
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: 0.24),
+      color: Colors.white,
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.card),
+      ),
       child: InkWell(
         onTap: () => _openRecipeDetail(recipe),
         child: Column(
@@ -1255,25 +1279,23 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
             Expanded(
               flex: 4,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 9, 10, 8),
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
+                    _buildRecipeRating(recipe),
                     Text(
                       recipe.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.montserrat(
-                        textStyle: const TextStyle(
-                          color: Color(0xFF202522),
-                          fontSize: 13,
-                          height: 1.2,
-                          fontWeight: FontWeight.w600,
-                        ),
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 14,
+                        height: 1.2,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                    const SizedBox(height: 7),
                     if (recipe.category != null &&
                         recipe.category!.trim().isNotEmpty)
                       Text(
@@ -1281,11 +1303,10 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          color: Colors.black54,
+                          color: AppColors.muted,
                           fontSize: 11,
                         ),
                       ),
-                    const SizedBox(height: 5),
                     Text(
                       '${recipe.ingredients.length} ingredients',
                       maxLines: 1,
@@ -1348,10 +1369,10 @@ class _CompactSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
   final Widget child;
 
   @override
-  double get minExtent => 104;
+  double get minExtent => 56;
 
   @override
-  double get maxExtent => 104;
+  double get maxExtent => 56;
 
   @override
   Widget build(
@@ -1359,7 +1380,7 @@ class _CompactSearchHeaderDelegate extends SliverPersistentHeaderDelegate {
     double shrinkOffset,
     bool overlapsContent,
   ) {
-    // The sliver reserves exactly 104px. Force the child to occupy that
+    // The sliver reserves exactly 56px. Force the child to occupy that
     // full extent so paintExtent and layoutExtent stay consistent.
     return SizedBox.expand(child: child);
   }

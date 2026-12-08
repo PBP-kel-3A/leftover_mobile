@@ -5,6 +5,8 @@ import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
+import 'package:leftover_mobile/services/recipe/recipe_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class FavoritPage extends StatefulWidget {
   const FavoritPage({super.key});
@@ -14,19 +16,20 @@ class FavoritPage extends StatefulWidget {
 }
 
 class _FavoritPageState extends State<FavoritPage> {
-  static const _darkGreen = Color(0xFF264736);
-  static const _green = Color(0xFF76A088);
+  static const _darkGreen = AppColors.forest;
+  static const _green = AppColors.leaf;
   static const _darkRed = Color(0xFF8A1C11);
   static const _titleColor = Color(0xFF5D0F08);
-  static const _ink = Color(0xFF2A2522);
-  static const _muted = Color(0xFF6E6660);
-  static const _noteBackground = Color(0xFFF8F6F1);
+  static const _muted = AppColors.muted;
+  static const _noteBackground = AppColors.cream;
 
   final FavoriteService _favoriteService = FavoriteService();
+  final RecipeService _recipeService = RecipeService();
   final TextEditingController _searchController = TextEditingController();
   final Set<int> _busyFavoriteIds = {};
 
   List<Favorite> _favorites = [];
+  Map<int, int> _ingredientCountsByRecipe = {};
   String? _token;
   String? _errorMessage;
   String _activeSearch = '';
@@ -68,8 +71,21 @@ class _FavoritPageState extends State<FavoritPage> {
         token: authToken,
         search: normalizedSearch,
       );
+      var ingredientCounts = <int, int>{};
+      try {
+        final recipes = await _recipeService.getRecipes();
+        ingredientCounts = {
+          for (final recipe in recipes)
+            if (recipe.id != null) recipe.id!: recipe.ingredients.length,
+        };
+      } catch (_) {
+        // Fall back to ingredients embedded in the favorite response.
+      }
       if (!mounted) return;
-      setState(() => _favorites = favorites);
+      setState(() {
+        _favorites = favorites;
+        _ingredientCountsByRecipe = ingredientCounts;
+      });
     } catch (error) {
       if (!mounted) return;
       setState(() => _errorMessage = _friendlyError(error));
@@ -227,6 +243,7 @@ class _FavoritPageState extends State<FavoritPage> {
   void dispose() {
     _searchController.dispose();
     _favoriteService.close();
+    _recipeService.close();
     super.dispose();
   }
 
@@ -251,31 +268,31 @@ class _FavoritPageState extends State<FavoritPage> {
   Widget _buildHero(bool showSearch) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(22, 26, 22, 26),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.page,
+        AppSpacing.section,
+        AppSpacing.page,
+        AppSpacing.section,
+      ),
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFF8F5EC), Color(0xFFC9D8C9), Color(0xFF7BA986)],
+          colors: [AppColors.cream, AppColors.heroMiddle, AppColors.heroEnd],
         ),
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'My Favorite Recipes',
-            style: TextStyle(
-              color: _titleColor,
-              fontSize: 25,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.4,
-            ),
+            style: AppTextStyles.pageTitle.copyWith(color: _titleColor),
           ),
           const SizedBox(height: 7),
-          const Text(
+          Text(
             'All your saved recipes in one place.',
-            style: TextStyle(color: Color(0xFF4E4844), fontSize: 15),
+            style: AppTextStyles.subtitle.copyWith(color: Color(0xFF4E4844)),
           ),
           if (showSearch) ...[
             const SizedBox(height: 20),
@@ -332,19 +349,20 @@ class _FavoritPageState extends State<FavoritPage> {
       onRefresh: () => _loadFavorites(),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final columns = constraints.maxWidth >= 900
-              ? 3
-              : constraints.maxWidth >= 600
-              ? 2
-              : 1;
+          final columns = constraints.maxWidth >= 900 ? 3 : 2;
           return GridView.builder(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(18, 24, 18, 28),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.section,
+              AppSpacing.page,
+              144,
+            ),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: columns,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 18,
-              mainAxisExtent: 468,
+              crossAxisSpacing: AppSpacing.item,
+              mainAxisSpacing: AppSpacing.item,
+              mainAxisExtent: 450,
             ),
             itemCount: _favorites.length,
             itemBuilder: (context, index) => _buildFavoriteCard(
@@ -363,16 +381,16 @@ class _FavoritPageState extends State<FavoritPage> {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
       color: Colors.white,
-      elevation: 3,
+      elevation: 6,
+      shadowColor: Colors.black.withValues(alpha: 0.24),
       shape: RoundedRectangleBorder(
-        side: const BorderSide(color: Color(0xFFE6E2E1)),
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AppRadius.card),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: 190,
+            height: 160,
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -386,25 +404,32 @@ class _FavoritPageState extends State<FavoritPage> {
                 else
                   _imagePlaceholder(),
                 Positioned(
-                  top: 12,
-                  right: 12,
+                  top: 8,
+                  right: 8,
                   child: Material(
                     color: Colors.white,
                     shape: const CircleBorder(),
-                    elevation: 2,
-                    child: IconButton(
-                      tooltip: 'Remove from favorites',
-                      onPressed: isBusy
-                          ? null
-                          : () => _removeFavorite(favorite),
-                      color: const Color(0xFFA92415),
-                      icon: isBusy
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.favorite),
+                    elevation: 1,
+                    child: SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: IconButton(
+                        padding: EdgeInsets.zero,
+                        tooltip: 'Remove from favorites',
+                        onPressed: isBusy
+                            ? null
+                            : () => _removeFavorite(favorite),
+                        color: const Color(0xFFA92415),
+                        icon: isBusy
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.favorite, size: 20),
+                      ),
                     ),
                   ),
                 ),
@@ -413,85 +438,114 @@ class _FavoritPageState extends State<FavoritPage> {
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _buildRating(favorite),
-                  const SizedBox(height: 7),
+                  const SizedBox(height: 9),
                   Text(
                     recipe.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Color(0xFF3F2520),
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      height: 1.25,
+                      color: AppColors.ink,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      height: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 9),
+                  if (recipe.category != null &&
+                      recipe.category!.trim().isNotEmpty)
+                    Text(
+                      recipe.category!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 11,
+                      ),
+                    ),
+                  const SizedBox(height: 7),
+                  Text(
+                    '${_ingredientCountsByRecipe[recipe.id] ?? recipe.ingredients.length} Ingredients',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.forest,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Personal Notes',
+                          style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      FilledButton.icon(
+                        onPressed: isBusy ? null : () => _editNote(favorite),
+                        icon: const Icon(Icons.edit, size: 12),
+                        label: const Text('Edit'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _darkRed,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 5,
+                          ),
+                          minimumSize: Size.zero,
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          textStyle: const TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
                   Container(
                     width: double.infinity,
+                    constraints: const BoxConstraints(minHeight: 74),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: _noteBackground,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Personal Notes',
-                                style: TextStyle(
-                                  color: _titleColor,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: isBusy
-                                  ? null
-                                  : () => _editNote(favorite),
-                              style: TextButton.styleFrom(
-                                foregroundColor: _darkGreen,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 5,
-                                ),
-                                minimumSize: const Size(40, 30),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: const Text('Edit'),
-                            ),
-                          ],
-                        ),
-                        Text(
-                          favorite.personalNote.trim().isEmpty
-                              ? 'No notes yet. Click Edit to add one.'
-                              : favorite.personalNote,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _muted,
-                            fontSize: 13,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
+                    alignment: Alignment.topLeft,
+                    child: Text(
+                      favorite.personalNote.trim().isEmpty
+                          ? 'No notes yet. Click Edit to add one.'
+                          : favorite.personalNote,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: _muted,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
                     ),
                   ),
-                  const Spacer(),
+                  const SizedBox(height: 10),
                   SizedBox(
                     width: double.infinity,
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: _darkRed,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                       onPressed: () => Navigator.push<void>(
                         context,
@@ -499,7 +553,10 @@ class _FavoritPageState extends State<FavoritPage> {
                           builder: (_) => RecipeDetailPage(recipe: recipe),
                         ),
                       ),
-                      child: const Text('View Recipe'),
+                      child: const Text(
+                        'View Recipe',
+                        style: TextStyle(fontSize: 12),
+                      ),
                     ),
                   ),
                 ],
@@ -515,32 +572,35 @@ class _FavoritPageState extends State<FavoritPage> {
     if (favorite.reviewCount == 0) {
       return const Row(
         children: [
-          Icon(Icons.star, size: 18, color: Color(0xFFD1D5DB)),
-          SizedBox(width: 6),
-          Text('No reviews yet', style: TextStyle(color: _muted, fontSize: 12)),
+          Icon(Icons.star, size: 14, color: Color(0xFFD9D2C4)),
+          SizedBox(width: 4),
+          Text(
+            'Belum ada ulasan',
+            style: TextStyle(color: _muted, fontSize: 10),
+          ),
         ],
       );
     }
 
     return Row(
       children: [
-        const Icon(Icons.star, size: 18, color: Color(0xFFE5A000)),
-        const SizedBox(width: 5),
+        const Icon(Icons.star, size: 14, color: Color(0xFF8B7134)),
+        const SizedBox(width: 4),
         if (favorite.avgRating != null)
           Text(
             favorite.avgRating!.toStringAsFixed(1),
             style: const TextStyle(
-              color: Color(0xFF3F2520),
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
+              color: AppColors.muted,
+              fontWeight: FontWeight.w600,
+              fontSize: 10,
             ),
           ),
-        const SizedBox(width: 5),
+        const SizedBox(width: 3),
         Flexible(
           child: Text(
-            '(${favorite.reviewCount} ${favorite.reviewCount == 1 ? 'review' : 'reviews'})',
+            '(${favorite.reviewCount} ulasan)',
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: _muted, fontSize: 12),
+            style: const TextStyle(color: _muted, fontSize: 10),
           ),
         ),
       ],

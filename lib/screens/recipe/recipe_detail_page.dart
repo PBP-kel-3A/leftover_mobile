@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
@@ -332,7 +333,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
                       const SizedBox(height: AppSpacing.section),
 
-                      Text('Ingredients', style: AppTextStyles.sectionTitle),
+                      Text(
+                        'Ingredients',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                          color: AppColors.forest,
+                        ),
+                      ),
 
                       const SizedBox(height: AppSpacing.content),
 
@@ -367,7 +376,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
                       const SizedBox(height: AppSpacing.section),
 
-                      Text('Instructions', style: AppTextStyles.sectionTitle),
+                      Text(
+                        'Instructions',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                          color: AppColors.forest,
+                        ),
+                      ),
 
                       const SizedBox(height: AppSpacing.content),
 

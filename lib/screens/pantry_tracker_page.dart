@@ -299,7 +299,6 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
               onPressed: _addItem,
               backgroundColor: PantryColors.deepRed,
               foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
               icon: const Icon(Icons.add),
               label: const Text(
                 'Add Ingredient',

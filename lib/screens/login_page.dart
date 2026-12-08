@@ -4,6 +4,7 @@ import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/screens/main_screen.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback? onLoginSuccess;
@@ -114,7 +115,10 @@ class _LoginPageState extends State<LoginPage> {
           Container(color: Colors.black.withValues(alpha: 0.25)),
           Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.page,
+                vertical: AppSpacing.section,
+              ),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 400),
                 padding: const EdgeInsets.symmetric(
@@ -123,8 +127,8 @@ class _LoginPageState extends State<LoginPage> {
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: const Color(0xFF15281E), width: 3),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  border: Border.all(color: AppColors.border),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.12),
@@ -139,25 +143,20 @@ class _LoginPageState extends State<LoginPage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'Welcome to LeftOver!',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF15281E),
+                        style: AppTextStyles.pageTitle.copyWith(
+                          color: AppColors.forest,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
+                      const SizedBox(height: AppSpacing.compact),
+                      Text(
                         'Welcome back! Please enter your details.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF71655F),
-                        ),
+                        style: AppTextStyles.subtitle.copyWith(fontSize: 14),
                       ),
-                      const SizedBox(height: 28),
+                      const SizedBox(height: AppSpacing.section),
 
                       // Username
                       const Text(
@@ -174,7 +173,7 @@ class _LoginPageState extends State<LoginPage> {
                         decoration: InputDecoration(
                           hintText: 'Enter your username',
                           filled: true,
-                          fillColor: const Color(0xFFEBF1FA),
+                          fillColor: AppColors.cream,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -207,7 +206,7 @@ class _LoginPageState extends State<LoginPage> {
                         decoration: InputDecoration(
                           hintText: '••••••••',
                           filled: true,
-                          fillColor: const Color(0xFFEBF1FA),
+                          fillColor: AppColors.cream,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -240,7 +239,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _handleLogin,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF335F49),
+                            backgroundColor: AppColors.forest,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(

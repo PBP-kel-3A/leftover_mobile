@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/services/api_client.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class RegisterPage extends StatefulWidget {
   final VoidCallback? onRegisterSuccess;
@@ -103,7 +104,10 @@ class _RegisterPageState extends State<RegisterPage> {
           Container(color: Colors.black.withValues(alpha: 0.25)),
           Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.page,
+                vertical: AppSpacing.section,
+              ),
               child: Container(
                 constraints: const BoxConstraints(maxWidth: 400),
                 padding: const EdgeInsets.symmetric(
@@ -112,8 +116,8 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: const Color(0xFF15281E), width: 3),
+                  borderRadius: BorderRadius.circular(AppRadius.card),
+                  border: Border.all(color: AppColors.border),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.12),
@@ -128,25 +132,20 @@ class _RegisterPageState extends State<RegisterPage> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Text(
+                      Text(
                         'Create Account',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF15281E),
+                        style: AppTextStyles.pageTitle.copyWith(
+                          color: AppColors.forest,
                         ),
                       ),
-                      const SizedBox(height: 6),
-                      const Text(
+                      const SizedBox(height: AppSpacing.compact),
+                      Text(
                         'Join LeftOver to save recipes and write reviews.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF71655F),
-                        ),
+                        style: AppTextStyles.subtitle.copyWith(fontSize: 14),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.section),
 
                       // Username
                       const Text(
@@ -163,7 +162,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         decoration: InputDecoration(
                           hintText: 'Choose a username',
                           filled: true,
-                          fillColor: const Color(0xFFEBF1FA),
+                          fillColor: AppColors.cream,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -196,7 +195,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         decoration: InputDecoration(
                           hintText: '••••••••',
                           filled: true,
-                          fillColor: const Color(0xFFEBF1FA),
+                          fillColor: AppColors.cream,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -245,7 +244,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         decoration: InputDecoration(
                           hintText: '••••••••',
                           filled: true,
-                          fillColor: const Color(0xFFEBF1FA),
+                          fillColor: AppColors.cream,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 14,
@@ -284,7 +283,7 @@ class _RegisterPageState extends State<RegisterPage> {
                         child: ElevatedButton(
                           onPressed: _isLoading ? null : _handleRegister,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF335F49),
+                            backgroundColor: AppColors.forest,
                             foregroundColor: Colors.white,
                             elevation: 0,
                             shape: RoundedRectangleBorder(

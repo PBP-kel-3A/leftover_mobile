@@ -444,6 +444,11 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
     );
   }
 
+  /// Lebar minimum supaya dua kartu ringkasan muat berdampingan.
+  static const double summarySideBySideWidth = 560;
+
+  /// Kartu ringkasan: atas-bawah di layar HP, kiri-kanan kalau cukup lebar
+  /// (tablet / web), dengan tinggi kedua kartu disamakan.
   Widget _buildSummary() {
     final total = _summary?.totalItems;
     final soon = _summary?.expiringSoonCount;
@@ -475,8 +480,8 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
             foreground: PantryColors.deepRed,
             iconBackground: PantryColors.deepRed,
           ),
-        ),
-      ],
+        );
+      },
     );
   }
 

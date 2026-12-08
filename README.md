@@ -58,6 +58,8 @@ Aplikasi mobile LeftOver (Flutter) tidak menyimpan data secara lokal maupun mand
 | Reviews | `/api/reviews/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus ulasan |
 | Recipes | `/api/recipes/` | GET, POST | Lihat daftar & tambah resep |
 | Recipes | `/api/recipes/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus resep |
+| Favorites | `/api/favorites/` | GET, POST | Lihat daftar resep favorit milik pengguna & tambahkan resep ke favorit |
+| Favorites | `/api/favorites/<id>/` | GET, PATCH, DELETE | Lihat detail favorit, perbarui `personal_note`, & hapus favorit. `<id>` adalah ID favorit |
 | Shopping List | `/api/shopping/` | GET, POST | Lihat daftar belanja milik user (filter `?status=pending` / `?status=purchased`) & tambah barang. Nama yang sudah ada (tidak peka huruf besar/kecil, mis. `tahu`/`Tahu`/`TAHU`) menambah jumlah barang lama, bukan membuat barang baru |
 | Shopping List | `/api/shopping/summary/` | GET | Jumlah barang total, belum dibeli, dan sudah dibeli |
 | Shopping List | `/api/shopping/<id>/` | GET, DELETE | Detail & hapus barang |

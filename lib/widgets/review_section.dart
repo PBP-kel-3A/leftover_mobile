@@ -1,3 +1,9 @@
+import 'package:image_picker/image_picker.dart';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/services/api_client.dart';
@@ -96,6 +102,8 @@ class _ReviewSectionState extends State<ReviewSection> {
             return 'You have already reviewed this recipe.';
           }
           return 'Invalid review. Please check your input.';
+        case 502:
+          return 'Failed to upload photos. Please try again.';
         case 408:
           return 'Connection timed out. Refresh reviews before trying again.';
         case 0:
@@ -172,25 +180,50 @@ class _ReviewSectionState extends State<ReviewSection> {
     }
     setState(() => _mutating = true);
     try {
-      final draft = await showDialog<Map<String, dynamic>>(
+      final saved = await showDialog<bool>(
         context: context,
-        builder: (_) => _ReviewFormDialog(existingReview: existingReview),
+        barrierDismissible: false,
+        builder: (_) => _ReviewFormDialog(
+          existingReview: existingReview,
+          failure: _failure,
+          onDelete: (image) async {
+            await _api.delete(
+              '${reviewDetailPath(existingReview!.id)}images/${image.id}/',
+              authenticated: true,
+            );
+          },
+          onSave: (rating, comment, files) async {
+            await _api.multipart(
+              existingReview == null ? 'POST' : 'PATCH',
+              existingReview == null
+                  ? reviewsPath
+                  : reviewDetailPath(existingReview.id),
+              fields: {
+                'rating': rating.toString(),
+                'comment': comment,
+                if (existingReview == null)
+                  'recipe': widget.recipeId.toString(),
+              },
+              files: files
+                  .map(
+                    (photo) => http.MultipartFile.fromBytes(
+                      'images',
+                      photo.bytes,
+                      filename: photo.name,
+                      contentType: MediaType.parse(photo.mime),
+                    ),
+                  )
+                  .toList(),
+              authenticated: true,
+            );
+          },
+        ),
       );
-      if (!mounted || draft == null) return;
-      if (existingReview != null) {
-        await _api.patch(
-          reviewDetailPath(existingReview.id),
-          authenticated: true,
-          body: draft,
-        );
-      } else {
-        await _api.post(
-          reviewsPath,
-          authenticated: true,
-          body: {...draft, 'recipe': widget.recipeId},
-        );
-      }
       if (!mounted) return;
+      if (saved != true) {
+        await _fetchReviews();
+        return;
+      }
       _notify(
         existingReview == null
             ? 'Review submitted successfully!'
@@ -260,8 +293,11 @@ class _ReviewSectionState extends State<ReviewSection> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Divider(height: 36),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 16,
+          runSpacing: 12,
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,9 +482,24 @@ class _ReviewSectionState extends State<ReviewSection> {
   }
 }
 
+class _SelectedPhoto {
+  final Uint8List bytes;
+  final String name;
+  final String mime;
+  const _SelectedPhoto(this.bytes, this.name, this.mime);
+}
+
 class _ReviewFormDialog extends StatefulWidget {
-  const _ReviewFormDialog({this.existingReview});
+  const _ReviewFormDialog({
+    this.existingReview,
+    required this.onSave,
+    required this.onDelete,
+    required this.failure,
+  });
   final Review? existingReview;
+  final Future<void> Function(int, String, List<_SelectedPhoto>) onSave;
+  final Future<void> Function(ReviewImage) onDelete;
+  final String Function(Object) failure;
 
   @override
   State<_ReviewFormDialog> createState() => _ReviewFormDialogState();
@@ -457,6 +508,11 @@ class _ReviewFormDialog extends StatefulWidget {
 class _ReviewFormDialogState extends State<_ReviewFormDialog> {
   late int _rating;
   late final TextEditingController _comment;
+  late final List<ReviewImage> _existing;
+  final List<_SelectedPhoto> _photos = [];
+  bool _busy = false;
+  String? _error;
+  int get _count => _existing.length + _photos.length;
 
   @override
   void initState() {
@@ -465,6 +521,7 @@ class _ReviewFormDialogState extends State<_ReviewFormDialog> {
     _comment = TextEditingController(
       text: widget.existingReview?.comment ?? '',
     );
+    _existing = [...?widget.existingReview?.images];
   }
 
   @override
@@ -473,62 +530,285 @@ class _ReviewFormDialogState extends State<_ReviewFormDialog> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final isEdit = widget.existingReview != null;
-    return AlertDialog(
-      title: Text(isEdit ? 'Edit Review' : 'Write a Review'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+  Future<void> _pick() async {
+    if (_busy || _count >= 3) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final files = await ImagePicker().pickMultiImage();
+      if (!mounted) return;
+      if (files.length > 3 - _count) {
+        setState(() => _error = 'You can upload up to 3 photos.');
+        return;
+      }
+      final selected = <_SelectedPhoto>[];
+      for (final file in files) {
+        if (await file.length() > 2 * 1024 * 1024) {
+          throw const FormatException('Each photo must not exceed 2 MB.');
+        }
+        final bytes = await file.readAsBytes();
+        if (bytes.length > 2 * 1024 * 1024) {
+          throw const FormatException('Each photo must not exceed 2 MB.');
+        }
+        final ext = file.name.toLowerCase().split('.').last;
+        final mime = switch (ext) {
+          'jpg' || 'jpeg' => 'image/jpeg',
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          _ => null,
+        };
+        if (mime == null) {
+          throw const FormatException('Only JPG, PNG, and WebP are supported.');
+        }
+        selected.add(_SelectedPhoto(bytes, file.name, mime));
+      }
+      if (mounted) setState(() => _photos.addAll(selected));
+    } on FormatException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Unable to select photos. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _removeExisting(ReviewImage image) async {
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Delete Photo'),
+        content: const Text(
+          'This photo will be deleted immediately, even if you cancel editing.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true || _busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onDelete(image);
+      if (mounted) setState(() => _existing.remove(image));
+    } catch (e) {
+      if (mounted) setState(() => _error = widget.failure(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _save() async {
+    if (_busy || _rating == 0) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onSave(_rating, _comment.text.trim(), _photos);
+      if (!mounted) return;
+      setState(() => _busy = false);
+      Navigator.pop(context, true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _error = widget.failure(e);
+          _busy = false;
+        });
+      }
+    }
+  }
+
+  void _previewPhoto(ImageProvider image) {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        backgroundColor: Colors.black87,
+        insetPadding: const EdgeInsets.all(16),
+        child: Stack(
+          alignment: Alignment.topRight,
           children: [
-            Wrap(
-              alignment: WrapAlignment.center,
-              children: List.generate(5, (index) {
-                final star = index + 1;
-                return IconButton(
-                  icon: Icon(
-                    star <= _rating ? Icons.star : Icons.star_border,
-                    color: Colors.amber,
-                    size: 32,
+            InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 4.0,
+              child: Center(
+                child: Image(
+                  image: image,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Padding(
+                    padding: EdgeInsets.all(32),
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      color: Colors.white,
+                      size: 48,
+                    ),
                   ),
-                  onPressed: () => setState(() => _rating = star),
-                );
-              }),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _comment,
-              maxLines: 3,
-              decoration: InputDecoration(
-                hintText: 'Share your cooking experience...',
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
                 ),
               ),
+            ),
+            IconButton(
+              tooltip: 'Close Preview',
+              icon: const Icon(Icons.close, color: Colors.white, size: 28),
+              onPressed: () => Navigator.pop(dialogContext),
             ),
           ],
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          onPressed: _rating == 0
-              ? null
-              : () => Navigator.pop(context, <String, dynamic>{
-                  'rating': _rating,
-                  'comment': _comment.text.trim(),
-                }),
-          style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF335F49),
-            foregroundColor: Colors.white,
+    );
+  }
+
+  Widget _thumbnail(ImageProvider image, VoidCallback remove) {
+    return SizedBox(
+      width: 88,
+      child: Column(
+        children: [
+          Tooltip(
+            message: 'View Photo',
+            child: GestureDetector(
+              onTap: _busy ? null : () => _previewPhoto(image),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image(
+                  image: image,
+                  width: 80,
+                  height: 80,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox(
+                    width: 80,
+                    height: 80,
+                    child: Icon(Icons.broken_image_outlined),
+                  ),
+                ),
+              ),
+            ),
           ),
-          child: Text(isEdit ? 'Save' : 'Submit'),
+          IconButton(
+            tooltip: 'Remove Photo',
+            onPressed: _busy ? null : remove,
+            icon: const Icon(Icons.delete_outline),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isEdit = widget.existingReview != null;
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(isEdit ? 'Edit Review' : 'Write a Review'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                alignment: WrapAlignment.center,
+                children: List.generate(5, (index) {
+                  final star = index + 1;
+                  return IconButton(
+                    icon: Icon(
+                      star <= _rating ? Icons.star : Icons.star_border,
+                      color: Colors.amber,
+                      size: 32,
+                    ),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _rating = star),
+                  );
+                }),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _comment,
+                enabled: !_busy,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  hintText: 'Share your cooking experience...',
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Text('Photos (Optional) — $_count/3'),
+              const Text('JPG, PNG or WebP. Max 2 MB each.'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 4,
+                children: [
+                  for (final image in _existing)
+                    _thumbnail(
+                      NetworkImage(
+                        Uri.parse('$apiBaseUrl/')
+                            .resolve(image.image)
+                            .toString(),
+                      ),
+                      () => _removeExisting(image),
+                    ),
+                  for (final photo in _photos)
+                    _thumbnail(
+                      MemoryImage(photo.bytes),
+                      () => setState(() => _photos.remove(photo)),
+                    ),
+                ],
+              ),
+              OutlinedButton.icon(
+                onPressed: _busy || _count >= 3 ? null : _pick,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: const Text('Add Photos'),
+              ),
+              if (_busy) const LinearProgressIndicator(),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
+          ),
         ),
-      ],
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: _busy || _rating == 0 ? null : _save,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF335F49),
+              foregroundColor: Colors.white,
+            ),
+            child: Text(
+              _busy
+                  ? 'Please wait...'
+                  : isEdit
+                  ? 'Save'
+                  : 'Submit',
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

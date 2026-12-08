@@ -4,8 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leftover_mobile/screens/shopping_list_page.dart';
 import 'package:leftover_mobile/services/shopping_service.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
 
 import 'fake_shopping_backend.dart';
 
@@ -19,20 +17,12 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final request = CookieRequest();
-    if (loggedIn) {
-      request.loggedIn = true;
-      request.jsonData = {'token': backend.token};
-    }
-
     await tester.pumpWidget(
-      Provider<CookieRequest>.value(
-        value: request,
-        child: MaterialApp(
-          home: ShoppingListPage(
-            serviceFactory: (token) =>
-                ShoppingService(token: token, client: backend.client),
-          ),
+      MaterialApp(
+        home: ShoppingListPage(
+          tokenReader: () async => loggedIn ? backend.token : null,
+          serviceFactory: (token) =>
+              ShoppingService(token: token, client: backend.client),
         ),
       ),
     );

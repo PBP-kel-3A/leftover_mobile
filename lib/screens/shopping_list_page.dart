@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
-import 'package:provider/provider.dart';
 import 'package:leftover_mobile/models/shopping_item.dart';
 import 'package:leftover_mobile/screens/login_page.dart';
+import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/shopping_service.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_add_form.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_colors.dart';
@@ -13,13 +12,17 @@ import 'package:leftover_mobile/widgets/shopping/shopping_item_tile.dart';
 /// Membuat [ShoppingService] dari token login. Bisa diganti saat pengujian.
 typedef ShoppingServiceFactory = ShoppingService Function(String token);
 
+/// Membaca token login. Default-nya [AuthStorage.getToken].
+typedef TokenReader = Future<String?> Function();
+
 /// Smart Shopping List: tambah barang, centang "Sudah Dibeli" secara instan,
 /// filter per status, dan pindahkan barang tercoret ke Pantry Tracker.
 /// Hanya bisa dipakai setelah login.
 class ShoppingListPage extends StatefulWidget {
-  const ShoppingListPage({super.key, this.serviceFactory});
+  const ShoppingListPage({super.key, this.serviceFactory, this.tokenReader});
 
   final ShoppingServiceFactory? serviceFactory;
+  final TokenReader? tokenReader;
 
   @override
   State<ShoppingListPage> createState() => _ShoppingListPageState();
@@ -28,6 +31,10 @@ class ShoppingListPage extends StatefulWidget {
 class _ShoppingListPageState extends State<ShoppingListPage> {
   ShoppingService? _service;
   String? _serviceToken;
+
+  /// Token dari [AuthStorage] (disimpan saat login); `null` = belum login.
+  String? _token;
+  bool _checkingAuth = true;
 
   List<ShoppingItem> _items = [];
   ShoppingFilter _filter = ShoppingFilter.all;
@@ -53,9 +60,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_token != null) _fetchItems();
-    });
+    _loadToken();
   }
 
   @override
@@ -64,14 +69,20 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     super.dispose();
   }
 
-  /// Token dari respons login; `null` berarti belum login.
-  String? get _token => _tokenOf(context.read<CookieRequest>());
-
-  static String? _tokenOf(CookieRequest request) {
-    final token = request.jsonData['token'];
-    return request.loggedIn && token is String && token.isNotEmpty
-        ? token
-        : null;
+  /// Baca token dari [AuthStorage], lalu muat daftar belanja kalau sudah login.
+  Future<void> _loadToken() async {
+    String? token;
+    try {
+      token = await (widget.tokenReader ?? AuthStorage.getToken)();
+    } catch (_) {
+      token = null;
+    }
+    if (!mounted) return;
+    setState(() {
+      _token = (token == null || token.trim().isEmpty) ? null : token;
+      _checkingAuth = false;
+    });
+    if (_token != null) _fetchItems();
   }
 
   ShoppingService _serviceFor(String token) {
@@ -90,11 +101,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   /// tampilkan layar login dan kembalikan `null`.
   ShoppingService? get _api {
     final token = _token;
-    if (token == null) {
-      setState(() {});
-      return null;
-    }
-    return _serviceFor(token);
+    return token == null ? null : _serviceFor(token);
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
@@ -113,9 +120,11 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   void _handleError(String action, Object error) {
     if (!mounted) return;
     if (error is ShoppingApiException && error.isUnauthorized) {
-      // Token tidak berlaku lagi: minta login ulang.
-      context.read<CookieRequest>().loggedIn = false;
-      setState(() => _items = []);
+      // Token tidak berlaku lagi: tampilkan layar login lagi.
+      setState(() {
+        _token = null;
+        _items = [];
+      });
     }
     _showSnackBar('$action: $error', isError: true);
   }
@@ -278,13 +287,13 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       ),
     );
     if (!mounted) return;
-    setState(() {});
-    if (_token != null) _fetchItems();
+    setState(() => _checkingAuth = true);
+    await _loadToken();
   }
 
   @override
   Widget build(BuildContext context) {
-    final loggedIn = _tokenOf(context.watch<CookieRequest>()) != null;
+    final loggedIn = _token != null;
     final purchasedCount = _purchased.length;
     // Selama ada centang/hapus yang belum selesai, tunggu dulu supaya
     // data yang dipindah ke Pantry sama dengan yang terlihat.
@@ -306,7 +315,14 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                 onTransfer: canTransfer ? _transferToPantry : null,
               ),
             ),
-            if (!loggedIn)
+            if (_checkingAuth)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: CircularProgressIndicator(color: ShoppingColors.green),
+                ),
+              )
+            else if (!loggedIn)
               SliverFillRemaining(
                 hasScrollBody: false,
                 child: _LoginPrompt(onLogin: _openLogin),

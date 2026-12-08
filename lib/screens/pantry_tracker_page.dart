@@ -434,39 +434,55 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
     );
   }
 
+  /// Lebar minimum supaya dua kartu ringkasan muat berdampingan.
+  static const double summarySideBySideWidth = 560;
+
+  /// Kartu ringkasan: atas-bawah di layar HP, kiri-kanan kalau cukup lebar
+  /// (tablet / web), dengan tinggi kedua kartu disamakan.
   Widget _buildSummary() {
     final total = _summary?.totalItems;
     final soon = _summary?.expiringSoonCount;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _StatCard(
-            label: 'Total Ingredients Stored',
-            value: total,
-            unit: total == 1 ? 'item' : 'items',
-            note: 'Across fridge, freezer & shelf',
-            icon: Icons.inventory_2_outlined,
-            background: PantryColors.cardGreen,
-            foreground: PantryColors.darkGreen,
-            iconBackground: PantryColors.tileGreen,
+    final totalCard = _StatCard(
+      label: 'Total Ingredients Stored',
+      value: total,
+      unit: total == 1 ? 'item' : 'items',
+      note: 'Across fridge, freezer & shelf',
+      icon: Icons.inventory_2_outlined,
+      background: PantryColors.cardGreen,
+      foreground: PantryColors.darkGreen,
+      iconBackground: PantryColors.tileGreen,
+    );
+    final soonCard = _StatCard(
+      label: 'Expiring Soon',
+      value: soon,
+      unit: soon == 1 ? 'item' : 'items',
+      note: 'Within the next 48 hours',
+      alert: (soon ?? 0) > 0,
+      icon: Icons.hourglass_bottom,
+      background: PantryColors.cardPink,
+      foreground: PantryColors.deepRed,
+      iconBackground: PantryColors.deepRed,
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < summarySideBySideWidth) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [totalCard, const SizedBox(height: 12), soonCard],
+          );
+        }
+        return IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: totalCard),
+              const SizedBox(width: 12),
+              Expanded(child: soonCard),
+            ],
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _StatCard(
-            label: 'Expiring Soon',
-            value: soon,
-            unit: soon == 1 ? 'item' : 'items',
-            note: 'Within the next 48 hours',
-            alert: (soon ?? 0) > 0,
-            icon: Icons.hourglass_bottom,
-            background: PantryColors.cardPink,
-            foreground: PantryColors.deepRed,
-            iconBackground: PantryColors.deepRed,
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 

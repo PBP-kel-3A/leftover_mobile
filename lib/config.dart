@@ -37,3 +37,12 @@ const String reviewsUrl = '$apiBaseUrl$reviewsPath';
 // ==========================================
 
 const String pantryUrl = '$apiBaseUrl/api/pantry/';
+
+// ==========================================
+// SMART SHOPPING LIST API
+// ==========================================
+
+const String shoppingUrl = '$apiBaseUrl/api/shopping/';
+const String shoppingTransferUrl = '$apiBaseUrl/api/shopping/transfer/';
+String shoppingToggleUrl(int id) => '$apiBaseUrl/api/shopping/$id/toggle/';
+String shoppingDeleteUrl(int id) => '$apiBaseUrl/api/shopping/$id/delete/';

@@ -5,6 +5,7 @@ import 'package:leftover_mobile/screens/register_page.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -150,25 +151,23 @@ class _ProfilePageState extends State<ProfilePage> {
         _errorMessage = null;
       });
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Logged out successfully!'),
-            backgroundColor: AppColors.forest,
-          ),
-        );
+      showTopSnackBar(
+        context,
+        const SnackBar(
+          content: Text('Logged out successfully!'),
+          backgroundColor: AppColors.forest,
+        ),
+      );
     } catch (_) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          const SnackBar(
-            content: Text('Unable to log out. Please try again.'),
-            backgroundColor: Color(0xFF7A1A0F),
-          ),
-        );
+      showTopSnackBar(
+        context,
+        const SnackBar(
+          content: Text('Unable to log out. Please try again.'),
+          backgroundColor: Color(0xFF7A1A0F),
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() => _isLoggingOut = false);

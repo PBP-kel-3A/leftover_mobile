@@ -46,7 +46,7 @@ class ShoppingItemTile extends StatelessWidget {
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4),
                   ),
-                  semanticLabel: 'Tandai ${item.name} sudah dibeli',
+                  semanticLabel: 'Mark ${item.name} as purchased',
                 ),
                 Expanded(
                   child: Text.rich(
@@ -75,7 +75,7 @@ class ShoppingItemTile extends StatelessWidget {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Hapus ${item.name}',
+                  tooltip: 'Delete ${item.name}',
                   onPressed: isBusy ? null : onDelete,
                   icon: const Icon(Icons.close),
                   color: ShoppingColors.ink,

@@ -11,6 +11,7 @@ import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class KatalogResepPage extends StatefulWidget {
   const KatalogResepPage({super.key});
@@ -687,7 +688,8 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
         );
         if (!mounted) return;
         setState(() => _favoriteIdsByRecipe.remove(recipeId));
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTopSnackBar(
+          context,
           const SnackBar(content: Text('Recipe removed from favorites.')),
         );
       } else {
@@ -697,13 +699,15 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
         );
         if (!mounted) return;
         setState(() => _favoriteIdsByRecipe[recipeId] = favorite.id);
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTopSnackBar(
+          context,
           const SnackBar(content: Text('Recipe added to favorites.')),
         );
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(content: Text('Could not update favorite: $error')),
       );
     } finally {

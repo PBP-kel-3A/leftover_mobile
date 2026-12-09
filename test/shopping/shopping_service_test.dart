@@ -123,7 +123,7 @@ void main() {
         isA<ShoppingApiException>().having(
           (e) => e.message,
           'message',
-          contains('Gagal terhubung'),
+          contains('Unable to connect'),
         ),
       ),
     );

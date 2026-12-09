@@ -4,6 +4,7 @@ import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class CreateRecipePage extends StatefulWidget {
   const CreateRecipePage({super.key, this.token, this.recipe});
@@ -275,7 +276,8 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
     final token = widget.token;
 
     if (token == null || token.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         const SnackBar(
           content: Text('Please log in before creating a recipe.'),
         ),
@@ -346,7 +348,8 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(
           content: Text(
             _isEditMode
@@ -360,7 +363,8 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
     } on ApiException catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(
           content: Text(
             'Failed to create recipe (${error.statusCode}): ${error.message}',
@@ -371,7 +375,8 @@ class _CreateRecipePageState extends State<CreateRecipePage> {
     } catch (error) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(
           content: Text('An unexpected error occurred: $error'),
           backgroundColor: Colors.red,

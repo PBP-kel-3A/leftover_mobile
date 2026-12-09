@@ -23,9 +23,9 @@ class ShoppingFilterTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tabs = {
-      ShoppingFilter.all: 'Semua ($allCount)',
-      ShoppingFilter.pending: 'Belum Dibeli ($pendingCount)',
-      ShoppingFilter.purchased: 'Sudah Dibeli ($purchasedCount)',
+      ShoppingFilter.all: 'All Items ($allCount)',
+      ShoppingFilter.pending: 'Not Purchased ($pendingCount)',
+      ShoppingFilter.purchased: 'Purchased ($purchasedCount)',
     };
 
     return Container(

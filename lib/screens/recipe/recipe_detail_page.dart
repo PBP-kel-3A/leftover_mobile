@@ -8,6 +8,7 @@ import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/screens/recipe/create_recipe_page.dart';
 import 'package:leftover_mobile/widgets/review_section.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class RecipeDetailPage extends StatefulWidget {
   const RecipeDetailPage({super.key, required this.recipe});
@@ -82,7 +83,6 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
       final loggedIn = await openLoginForResult(context);
       if (!mounted || !loggedIn) return;
       await _loadAuthData();
-      // Return to the same recipe; let the user confirm the favorite action.
       return;
     }
     if (recipeId == null || _isTogglingFavorite) return;
@@ -97,7 +97,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         );
         if (!mounted) return;
         setState(() => _favoriteId = null);
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTopSnackBar(
+          context,
           const SnackBar(content: Text('Recipe removed from favorites.')),
         );
       } else {
@@ -107,13 +108,15 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         );
         if (!mounted) return;
         setState(() => _favoriteId = favorite.id);
-        ScaffoldMessenger.of(context).showSnackBar(
+        showTopSnackBar(
+          context,
           const SnackBar(content: Text('Recipe added to favorites.')),
         );
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(content: Text('Could not update favorite: $error')),
       );
     } finally {
@@ -173,7 +176,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         const SnackBar(
           content: Text('Recipe deleted successfully!'),
           backgroundColor: Color(0xFF315D47),
@@ -188,7 +192,8 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
         _isDeleting = false;
       });
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      showTopSnackBar(
+        context,
         SnackBar(
           content: Text('Failed to delete recipe: $e'),
           backgroundColor: Colors.red,

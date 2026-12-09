@@ -55,8 +55,8 @@ class ShoppingHeader extends StatelessWidget {
               ),
               const SizedBox(height: 8),
               const Text(
-                'Belanja tepat tanpa lapar mata. Catat bahan yang kurang, '
-                'coret yang sudah dibeli, lalu pindahkan ke stok dapur.',
+                'Shop smart, not hungry. List what you are missing, cross off '
+                'what you have bought, then move it to your kitchen stock.',
                 style: TextStyle(
                   fontSize: 14,
                   height: 1.4,
@@ -92,8 +92,8 @@ class ShoppingHeader extends StatelessWidget {
                         : const Icon(Icons.sync, size: 18),
                     label: Text(
                       purchasedCount > 0
-                          ? 'Pindahkan tercoret ke stok dapur ($purchasedCount)'
-                          : 'Pindahkan tercoret ke stok dapur',
+                          ? 'Move crossed-out items to kitchen stock ($purchasedCount)'
+                          : 'Move crossed-out items to kitchen stock',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),

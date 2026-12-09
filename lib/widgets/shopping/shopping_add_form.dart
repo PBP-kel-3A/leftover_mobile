@@ -67,9 +67,9 @@ class _ShoppingAddFormState extends State<ShoppingAddForm> {
               maxLength: 100,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
-              decoration: _decoration('Bahan yang ingin dibeli (cth: tempe)'),
+              decoration: _decoration('Ingredient to buy (e.g. eggs)'),
               validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Nama bahan wajib diisi'
+                  ? 'Ingredient name is required'
                   : null,
             ),
             const SizedBox(height: 10),
@@ -83,7 +83,7 @@ class _ShoppingAddFormState extends State<ShoppingAddForm> {
                     maxLength: 50,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _submit(),
-                    decoration: _decoration('Jumlah (cth: 1 pcs)'),
+                    decoration: _decoration('Quantity (e.g. 1 pc)'),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -113,7 +113,7 @@ class _ShoppingAddFormState extends State<ShoppingAddForm> {
                           )
                         : const Icon(Icons.add_shopping_cart, size: 20),
                     label: const Text(
-                      'Tambah',
+                      'Add',
                       style: TextStyle(fontWeight: FontWeight.w600),
                     ),
                   ),

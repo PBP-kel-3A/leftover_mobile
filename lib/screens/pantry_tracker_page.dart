@@ -1,9 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/pantry_item.dart';
-import 'package:leftover_mobile/screens/main_screen.dart';
+import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_form_sheet.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_recipe_results_page.dart';
 import 'package:leftover_mobile/services/pantry/pantry_service.dart';
@@ -339,7 +338,9 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
       ];
     }
     if (!_loggedIn) {
-      return [SliverToBoxAdapter(child: _buildLoginPrompt())];
+      return [
+        SliverFillRemaining(hasScrollBody: false, child: _buildLoginPrompt()),
+      ];
     }
     return [
       SliverPadding(
@@ -394,94 +395,84 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
   }
 
   Widget _buildLoginPrompt() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 40, 32, 0),
-      child: Column(
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: PantryColors.cardGreen,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: const Icon(
-              Icons.kitchen_outlined,
-              size: 32,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_outline,
+              size: 56,
               color: PantryColors.darkGreen,
             ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Log in to track your pantry',
-            textAlign: TextAlign.center,
-            style: PantryText.heading(18),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Your ingredients and their expiry dates are saved to your '
-            'account.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: PantryColors.muted, height: 1.5),
-          ),
-          const SizedBox(height: 20),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: PantryColors.deepRed,
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+            const SizedBox(height: 16),
+            const Text(
+              'Login to track your pantry',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            onPressed: () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const MainScreen(initialIndex: 4),
+            const SizedBox(height: 14),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: PantryColors.darkGreen,
               ),
+              onPressed: _openLogin,
+              child: const Text('Login'),
             ),
-            child: const Text('Go to Profile to log in'),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  /// Lebar minimum supaya dua kartu ringkasan muat berdampingan.
-  static const double summarySideBySideWidth = 560;
+  Future<void> _openLogin() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(
+        builder: (routeContext) =>
+            LoginPage(onLoginSuccess: () => Navigator.pop(routeContext)),
+      ),
+    );
+    if (!mounted) return;
+    setState(() => _checkingLogin = true);
+    await _checkLogin();
+  }
 
-  /// Kartu ringkasan: atas-bawah di layar HP, kiri-kanan kalau cukup lebar
-  /// (tablet / web), dengan tinggi kedua kartu disamakan.
+  /// Kartu ringkasan: total bahan dan yang kedaluwarsa dalam 48 jam.
   Widget _buildSummary() {
     final total = _summary?.totalItems;
     final soon = _summary?.expiringSoonCount;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: _StatCard(
-            label: 'Total Ingredients',
-            value: total,
-            unit: total == 1 ? 'item' : 'items',
-            note: 'Across fridge, freezer & shelf',
-            icon: Icons.inventory_2_outlined,
-            background: PantryColors.cardGreen,
-            foreground: PantryColors.darkGreen,
-            iconBackground: PantryColors.tileGreen,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _StatCard(
+              label: 'Total Ingredients',
+              value: total,
+              unit: total == 1 ? 'item' : 'items',
+              note: 'Across fridge, freezer & shelf',
+              icon: Icons.shopping_basket_outlined,
+              watermark: Icons.eco,
+              gradient: const [Color(0xFF2E7D4F), Color(0xFF6DBB8A)],
+            ),
           ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _StatCard(
-            label: 'Expiring Soon',
-            value: soon,
-            unit: soon == 1 ? 'item' : 'items',
-            note: 'Within the next 48 hours',
-            alert: (soon ?? 0) > 0,
-            icon: Icons.hourglass_bottom,
-            background: PantryColors.cardPink,
-            foreground: PantryColors.deepRed,
-            iconBackground: PantryColors.deepRed,
+          const SizedBox(width: 12),
+          Expanded(
+            child: _StatCard(
+              label: 'Expiring Soon',
+              value: soon,
+              unit: soon == 1 ? 'item' : 'items',
+              note: 'Within the next 48 hours',
+              notePill: true,
+              icon: Icons.alarm,
+              watermark: Icons.schedule,
+              gradient: const [Color(0xFFB3261E), Color(0xFFE57373)],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -1097,10 +1088,9 @@ class _StatCard extends StatelessWidget {
     required this.unit,
     required this.note,
     required this.icon,
-    required this.background,
-    required this.foreground,
-    required this.iconBackground,
-    this.alert = false,
+    required this.watermark,
+    required this.gradient,
+    this.notePill = false,
   });
 
   final String label;
@@ -1108,97 +1098,119 @@ class _StatCard extends StatelessWidget {
   final String unit;
   final String note;
   final IconData icon;
-  final Color background;
-  final Color foreground;
-  final Color iconBackground;
-  final bool alert;
+
+  /// Ikon besar transparan di pojok kanan bawah kartu.
+  final IconData watermark;
+
+  /// Warna gradasi dari kiri bawah (gelap) ke kanan atas (terang).
+  final List<Color> gradient;
+
+  /// Tampilkan [note] di dalam pill putih transparan.
+  final bool notePill;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 16, 14, 16),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: background,
+        gradient: LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: gradient,
+        ),
         borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: gradient.first.withValues(alpha: 0.28),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Stack(
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    label.toUpperCase(),
-                    style: GoogleFonts.montserrat(
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.4,
-                      color: foreground,
+          Positioned(
+            right: -18,
+            bottom: -18,
+            child: Icon(
+              watermark,
+              size: 96,
+              color: Colors.white.withValues(alpha: 0.14),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 18, 14, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, color: Colors.white, size: 22),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      value?.toString() ?? '-',
+                      style: PantryText.heading(38, color: Colors.white),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      unit,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (notePill)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: ShapeDecoration(
+                      color: Colors.white.withValues(alpha: 0.22),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: Text(
+                      note,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.white,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    note,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.white.withValues(alpha: 0.88),
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: iconBackground,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(icon, color: Colors.white, size: 18),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
-            children: [
-              Text(
-                value?.toString() ?? '-',
-                style: PantryText.heading(32, color: foreground),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                unit,
-                style: TextStyle(
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w600,
-                  color: foreground,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (alert)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-              decoration: const ShapeDecoration(
-                color: PantryColors.deepRed,
-                shape: StadiumBorder(),
-              ),
-              child: Text(
-                note,
-                style: const TextStyle(
-                  fontSize: 10.5,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white,
-                ),
-              ),
-            )
-          else
-            Text(
-              note,
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: foreground.withValues(alpha: 0.85),
-              ),
+              ],
             ),
+          ),
         ],
       ),
     );

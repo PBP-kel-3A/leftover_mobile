@@ -42,10 +42,7 @@ void main() {
   ) async {
     await pumpPage(tester, loggedIn: false);
 
-    expect(
-      find.text('Login dulu untuk memakai Smart Shopping List.'),
-      findsOne,
-    );
+    expect(find.text('Please log in to use Smart Shopping List.'), findsOne);
     expect(find.byKey(const Key('shopping-name-field')), findsNothing);
     expect(backend.requests, isEmpty);
   });
@@ -57,16 +54,16 @@ void main() {
 
     await pumpPage(tester);
 
-    expect(find.text('Semua (3)'), findsOne);
-    expect(find.text('Belum Dibeli (2)'), findsOne);
-    expect(find.text('Sudah Dibeli (1)'), findsOne);
+    expect(find.text('All Items (3)'), findsOne);
+    expect(find.text('Not Purchased (2)'), findsOne);
+    expect(find.text('Purchased (1)'), findsOne);
 
-    await tester.tap(find.text('Sudah Dibeli (1)'));
+    await tester.tap(find.text('Purchased (1)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Gula', findRichText: true), findsOne);
     expect(find.textContaining('Kecap', findRichText: true), findsNothing);
 
-    await tester.tap(find.text('Belum Dibeli (2)'));
+    await tester.tap(find.text('Not Purchased (2)'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Gula', findRichText: true), findsNothing);
     expect(find.textContaining('Kecap', findRichText: true), findsOne);
@@ -88,7 +85,7 @@ void main() {
       nameText(tester, 'Kecap').style?.decoration,
       TextDecoration.lineThrough,
     );
-    expect(find.text('Sudah Dibeli (1)'), findsOne);
+    expect(find.text('Purchased (1)'), findsOne);
 
     backend.holdToggle!.complete();
     await tester.pumpAndSettle();
@@ -104,7 +101,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(tester.widget<Checkbox>(find.byType(Checkbox)).value, isFalse);
-    expect(find.textContaining('Gagal memperbarui status'), findsOne);
+    expect(find.textContaining('Failed to update status'), findsOne);
   });
 
   testWidgets('tahu / Tahu / TAHU menambah jumlah, bukan barang baru', (
@@ -130,9 +127,9 @@ void main() {
     await add('TAHU', '1 pcs');
 
     expect(find.byType(Checkbox), findsOne);
-    expect(find.text('Semua (1)'), findsOne);
+    expect(find.text('All Items (1)'), findsOne);
     expect(find.textContaining('(4 pcs)', findRichText: true), findsOne);
-    expect(find.text('Jumlah tahu ditambah jadi 4 pcs.'), findsOne);
+    expect(find.text('tahu quantity updated to 4 pcs.'), findsOne);
     // Form dikosongkan setelah berhasil.
     expect(
       tester
@@ -154,7 +151,7 @@ void main() {
     await tester.tap(find.byKey(const Key('shopping-add-button')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Nama bahan wajib diisi'), findsOne);
+    expect(find.text('Ingredient name is required'), findsOne);
     expect(backend.requests.where((r) => r.method == 'POST'), isEmpty);
   });
 
@@ -162,7 +159,7 @@ void main() {
     backend.addItem('Kecap');
     await pumpPage(tester);
 
-    await tester.tap(find.byTooltip('Hapus Kecap'));
+    await tester.tap(find.byTooltip('Delete Kecap'));
     await tester.pumpAndSettle();
 
     expect(find.byType(Checkbox), findsNothing);
@@ -174,14 +171,14 @@ void main() {
     backend.addItem('Gula');
     await pumpPage(tester);
 
-    await tester.tap(find.text('Pindahkan tercoret ke stok dapur (1)'));
+    await tester.tap(find.text('Move crossed-out items to kitchen stock (1)'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Pindahkan'));
+    await tester.tap(find.text('Move'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Telur', findRichText: true), findsNothing);
     expect(find.textContaining('Gula', findRichText: true), findsOne);
-    expect(find.text('Semua (1)'), findsOne);
+    expect(find.text('All Items (1)'), findsOne);
     expect(backend.items.map((i) => i['name']), ['Gula']);
   });
 
@@ -193,7 +190,7 @@ void main() {
 
     final button = tester.widget<ButtonStyleButton>(
       find.ancestor(
-        of: find.text('Pindahkan tercoret ke stok dapur'),
+        of: find.text('Move crossed-out items to kitchen stock'),
         matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
       ),
     );

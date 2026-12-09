@@ -144,7 +144,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     } on ShoppingApiException catch (e) {
       if (!mounted) return;
       if (e.isUnauthorized) {
-        _handleError('Gagal memuat daftar belanja', e);
+        _handleError('Failed to load shopping list', e);
       } else {
         setState(() => _error = e.message);
       }
@@ -171,12 +171,12 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       });
       _showSnackBar(
         result.merged
-            ? 'Jumlah ${item.name} ditambah jadi ${item.quantity}.'
-            : '${item.name} ditambahkan ke daftar belanja.',
+            ? '${item.name} quantity updated to ${item.quantity}.'
+            : '${item.name} added to your shopping list.',
       );
       return true;
     } catch (e) {
-      _handleError('Gagal menambahkan barang', e);
+      _handleError('Failed to add item', e);
       return false;
     } finally {
       if (mounted) setState(() => _isAdding = false);
@@ -201,7 +201,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       setState(() => _items = _replaced(updated));
     } catch (e) {
       if (mounted) setState(() => _items = _replaced(item));
-      _handleError('Gagal memperbarui status', e);
+      _handleError('Failed to update status', e);
     } finally {
       if (mounted) setState(() => _busyIds.remove(item.id));
     }
@@ -221,9 +221,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       await api.deleteItem(item.id);
       if (!mounted) return;
       setState(() => _items = _items.where((i) => i.id != item.id).toList());
-      _showSnackBar('${item.name} dihapus dari daftar belanja.');
+      _showSnackBar('${item.name} removed from your shopping list.');
     } catch (e) {
-      _handleError('Gagal menghapus barang', e);
+      _handleError('Failed to delete item', e);
     } finally {
       if (mounted) setState(() => _busyIds.remove(item.id));
     }
@@ -234,16 +234,16 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Pindahkan ke Stok Dapur?'),
+        title: const Text('Move to Kitchen Stock?'),
         content: Text(
-          '$count barang yang sudah dibeli akan dimasukkan ke Pantry Tracker '
-          'dan dihapus dari daftar belanja. Perkiraan kedaluwarsa 7 hari, '
-          'bisa diubah di Pantry.',
+          '$count purchased ${count == 1 ? 'item' : 'items'} will be added to '
+          'Pantry Tracker and removed from your shopping list. The estimated '
+          'expiry is 7 days, which you can change in Pantry.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
@@ -251,7 +251,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               backgroundColor: ShoppingColors.green,
               foregroundColor: Colors.white,
             ),
-            child: const Text('Pindahkan'),
+            child: const Text('Move'),
           ),
         ],
       ),
@@ -268,11 +268,11 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
         _items = _items.where((i) => !movedIds.contains(i.id)).toList();
       });
       _showSnackBar(
-        '${movedIds.length} bahan dipindahkan ke stok dapur. '
-        'Cek tanggal kedaluwarsanya di Pantry ya!',
+        '${movedIds.length} ${movedIds.length == 1 ? 'item' : 'items'} moved '
+        'to kitchen stock. Check the expiry dates in Pantry!',
       );
     } catch (e) {
-      _handleError('Gagal memindahkan barang', e);
+      _handleError('Failed to move items', e);
     } finally {
       if (mounted) setState(() => _isTransferring = false);
     }
@@ -374,16 +374,16 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
         action: TextButton.icon(
           onPressed: _fetchItems,
           icon: const Icon(Icons.refresh),
-          label: const Text('Coba lagi'),
+          label: const Text('Try again'),
         ),
       );
     } else if (_visibleItems.isEmpty) {
       content = _PanelMessage(
         message: switch (_filter) {
           ShoppingFilter.all =>
-            'Daftar belanja masih kosong. Tambahkan bahan yang kurang di atas.',
-          ShoppingFilter.pending => 'Semua bahan sudah dibeli.',
-          ShoppingFilter.purchased => 'Belum ada barang yang dicoret.',
+            'Your shopping list is empty. Add the ingredients you need above.',
+          ShoppingFilter.pending => 'Everything has been purchased.',
+          ShoppingFilter.purchased => 'No items crossed out yet.',
         },
       );
     } else {
@@ -467,7 +467,7 @@ class _LoginPrompt extends StatelessWidget {
           const Icon(Icons.lock_outline, size: 52, color: ShoppingColors.muted),
           const SizedBox(height: 12),
           const Text(
-            'Login dulu untuk memakai Smart Shopping List.',
+            'Please log in to use Smart Shopping List.',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 15, color: ShoppingColors.muted),
           ),

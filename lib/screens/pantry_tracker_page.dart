@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/pantry_item.dart';
-import 'package:leftover_mobile/screens/login_page.dart';
+import 'package:leftover_mobile/services/login_navigation.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_form_sheet.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_recipe_results_page.dart';
 import 'package:leftover_mobile/services/pantry/pantry_service.dart';
@@ -427,14 +427,8 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
   }
 
   Future<void> _openLogin() async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(
-        builder: (routeContext) =>
-            LoginPage(onLoginSuccess: () => Navigator.pop(routeContext)),
-      ),
-    );
-    if (!mounted) return;
+    final loggedIn = await openLoginForResult(context);
+    if (!mounted || !loggedIn) return;
     setState(() => _checkingLogin = true);
     await _checkLogin();
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leftover_mobile/services/login_navigation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
@@ -78,9 +79,10 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     final token = _token;
     final recipeId = recipe.id;
     if (token == null || token.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please log in to save favorites.')),
-      );
+      final loggedIn = await openLoginForResult(context);
+      if (!mounted || !loggedIn) return;
+      await _loadAuthData();
+      // Return to the same recipe; let the user confirm the favorite action.
       return;
     }
     if (recipeId == null || _isTogglingFavorite) return;
@@ -409,7 +411,11 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
                         ),
 
                       if (recipe.id != null)
-                        ReviewSection(recipeId: recipe.id!),
+                        ReviewSection(
+                          recipeId: recipe.id!,
+                          onAuthenticated: _loadAuthData,
+                          authToken: _token,
+                        ),
                     ],
                   ),
                 ),

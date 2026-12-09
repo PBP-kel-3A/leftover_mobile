@@ -5,7 +5,7 @@ import 'package:http_parser/http_parser.dart';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:leftover_mobile/screens/login_page.dart';
+import 'package:leftover_mobile/services/login_navigation.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/config.dart';
@@ -15,8 +15,15 @@ import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class ReviewSection extends StatefulWidget {
   final int recipeId;
+  final String? authToken;
+  final Future<void> Function()? onAuthenticated;
 
-  const ReviewSection({super.key, required this.recipeId});
+  const ReviewSection({
+    super.key,
+    required this.recipeId,
+    this.onAuthenticated,
+    this.authToken,
+  });
 
   @override
   State<ReviewSection> createState() => _ReviewSectionState();
@@ -34,6 +41,14 @@ class _ReviewSectionState extends State<ReviewSection> {
   void initState() {
     super.initState();
     _fetchReviews();
+  }
+
+  @override
+  void didUpdateWidget(covariant ReviewSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.authToken != widget.authToken && !_mutating) {
+      _fetchReviews();
+    }
   }
 
   @override
@@ -157,14 +172,10 @@ class _ReviewSectionState extends State<ReviewSection> {
     if (_currentUserId == null) {
       setState(() => _mutating = true);
       try {
-        final loggedIn = await Navigator.of(context).push<bool>(
-          MaterialPageRoute<bool>(
-            builder: (routeContext) => LoginPage(
-              onLoginSuccess: () => Navigator.of(routeContext).pop(true),
-            ),
-          ),
-        );
-        if (!mounted || loggedIn != true) return;
+        final loggedIn = await openLoginForResult(context);
+        if (!mounted || !loggedIn) return;
+        await widget.onAuthenticated?.call();
+        if (!mounted) return;
         await _fetchReviews();
         if (!mounted || _currentUserId == null || _error != null) return;
       } finally {

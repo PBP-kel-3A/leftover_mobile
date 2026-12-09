@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leftover_mobile/services/login_navigation.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/models/recipe.dart';
@@ -616,11 +617,10 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
 
   Future<void> _openCreateRecipePage() async {
     if (!_isLoggedIn || _token == null) {
-      showTopSnackBar(
-        context,
-        const SnackBar(content: Text('Please log in to create a recipe.')),
-      );
-      return;
+      final loggedIn = await openLoginForResult(context);
+      if (!mounted || !loggedIn) return;
+      await _loadAuthData();
+      if (!mounted || !_isLoggedIn || _token == null) return;
     }
 
     final result = await Navigator.push<bool>(
@@ -670,10 +670,10 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     final token = _token;
     if (recipeId == null) return;
     if (token == null || token.isEmpty) {
-      showTopSnackBar(
-        context,
-        const SnackBar(content: Text('Please log in to save favorites.')),
-      );
+      final loggedIn = await openLoginForResult(context);
+      if (!mounted || !loggedIn) return;
+      await _loadAuthData();
+      // Return to the same recipe; let the user confirm the favorite action.
       return;
     }
     if (_busyRecipeIds.contains(recipeId)) return;
@@ -724,9 +724,7 @@ class _KatalogResepPageState extends State<KatalogResepPage> {
     if (!mounted) return;
     if (result == true) await _reloadRecipes();
 
-    if (_token != null && _token!.isNotEmpty) {
-      await _loadFavoriteStatus(_token!);
-    }
+    if (mounted) await _loadAuthData();
   }
 
   @override

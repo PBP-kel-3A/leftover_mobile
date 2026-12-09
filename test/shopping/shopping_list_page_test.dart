@@ -43,6 +43,7 @@ void main() {
     await pumpPage(tester, loggedIn: false);
 
     expect(find.text('Please log in to use Smart Shopping List.'), findsOne);
+    expect(find.text('Login to use your shopping list'), findsOne);
     expect(find.byKey(const Key('shopping-name-field')), findsNothing);
     expect(backend.requests, isEmpty);
   });

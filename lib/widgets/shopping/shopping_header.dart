@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_colors.dart';
 
 /// Hero hijau di atas halaman: judul, deskripsi, dan tombol
@@ -46,11 +47,9 @@ class ShoppingHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'Shopping List',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w800,
+                style: AppTextStyles.pageTitle.copyWith(
                   color: ShoppingColors.title,
                 ),
               ),

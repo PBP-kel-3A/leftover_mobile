@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/recipe.dart';
 import 'package:leftover_mobile/screens/recipe/recipe_detail_page.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 /// Resep dari katalog yang memakai semua [keywords] bahan pantry.
 class PantryRecipeResultsPage extends StatefulWidget {
@@ -43,7 +44,12 @@ class _PantryRecipeResultsPageState extends State<PantryRecipeResultsPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.page,
+              AppSpacing.compact,
+            ),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -60,7 +66,7 @@ class _PantryRecipeResultsPageState extends State<PantryRecipeResultsPage> {
           ),
           if (widget.skipped.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
               child: Text(
                 'Skipped (not in the recipe catalog): '
                 '${widget.skipped.join(', ')}',
@@ -96,7 +102,7 @@ class _PantryRecipeResultsPageState extends State<PantryRecipeResultsPage> {
                   );
                 }
                 return ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.page),
                   itemCount: recipes.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (context, index) =>
@@ -123,7 +129,9 @@ class _RecipeTile extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       elevation: 0,
       color: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
       child: ListTile(
         contentPadding: const EdgeInsets.all(10),
         leading: ClipRRect(

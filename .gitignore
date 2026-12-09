@@ -49,3 +49,6 @@ app.*.map.json
 
 # Generated json_serializable files
 *.g.dart
+
+key.properties
+*.jks

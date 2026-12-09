@@ -3,6 +3,7 @@ import 'package:leftover_mobile/models/shopping_item.dart';
 import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/shopping_service.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_add_form.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_colors.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_filter_tabs.dart';
@@ -479,10 +480,27 @@ class _LoginPrompt extends StatelessWidget {
               foregroundColor: Colors.white,
               shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.lock_outline, size: 56, color: AppColors.forest),
+            const SizedBox(height: 16),
+            const Text(
+              'Login to use your shopping list',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
             ),
-            child: const Text('Login'),
-          ),
-        ],
+            const SizedBox(height: 14),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.forest),
+              onPressed: onLogin,
+              child: const Text('Login'),
+            ),
+          ],
+        ),
       ),
     );
   }

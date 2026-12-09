@@ -58,9 +58,159 @@ Aplikasi mobile LeftOver (Flutter) tidak menyimpan data secara lokal maupun mand
 | Reviews | `/api/reviews/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus ulasan |
 | Recipes | `/api/recipes/` | GET, POST | Lihat daftar & tambah resep |
 | Recipes | `/api/recipes/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus resep |
+| Favorites | `/api/favorites/` | GET, POST | Lihat daftar resep favorit milik pengguna & tambahkan resep ke favorit |
+| Favorites | `/api/favorites/<id>/` | GET, PATCH, DELETE | Lihat detail favorit, perbarui `personal_note`, & hapus favorit. `<id>` adalah ID favorit |
 | Shopping List | `/api/shopping/` | GET, POST | Lihat daftar belanja milik user (filter `?status=pending` / `?status=purchased`) & tambah barang. Nama yang sudah ada (tidak peka huruf besar/kecil, mis. `tahu`/`Tahu`/`TAHU`) menambah jumlah barang lama, bukan membuat barang baru |
 | Shopping List | `/api/shopping/summary/` | GET | Jumlah barang total, belum dibeli, dan sudah dibeli |
 | Shopping List | `/api/shopping/<id>/` | GET, DELETE | Detail & hapus barang |
 | Shopping List | `/api/shopping/<id>/toggle/` | POST | Centang / batal centang "Sudah Dibeli" |
 | Shopping List | `/api/shopping/<id>/delete/` | POST | Hapus barang (dipakai Flutter) |
 | Shopping List | `/api/shopping/transfer/` | POST | Pindahkan semua barang yang sudah dibeli ke Pantry Tracker |
+| Pantry Tracker | `/api/pantry/` | GET, POST | Lihat daftar bahan milik user (`?search=`, `?category=`, `?sort=`) & tambah bahan |
+| Pantry Tracker | `/api/pantry/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus bahan |
+| Pantry Tracker | `/api/pantry/summary/` | GET | Jumlah bahan total & yang kedaluwarsa dalam 48 jam |
+| Pantry Tracker | `/api/pantry/find-recipes/` | GET | Ubah bahan pantry (`?items=1,2,3`, kosong = semua yang belum kedaluwarsa) jadi kata kunci untuk katalog resep |
+| Pantry Tracker | `/api/pantry/ingredient-names/` | GET | Daftar nama bahan untuk saran saat mengetik (dari TheMealDB, cache 24 jam) |
+
+---
+
+## Detail Fitur: *Pantry Tracker*
+
+**Penanggung jawab:** Zulfa Rahmi Nasution - 2506598324
+
+Pantry Tracker membantu pengguna mengelola stok bahan makanan yang tersimpan di kulkas, freezer, maupun rak dapur. Pengguna bisa mencatat bahan makanan beserta jumlah, tempat penyimpanan, dan tanggal kedaluwarsanya. Dari data tersebut, aplikasi juga membantu menemukan resep yang bisa dibuat menggunakan bahan yang tersedia, sehingga bahan makanan dapat dimanfaatkan sebelum terbuang.
+
+Seluruh data Pantry Tracker disimpan dalam database Django dan diakses melalui REST API. Sementara itu, aplikasi Flutter berperan sebagai antarmuka bagi pengguna untuk melihat, menambahkan, dan mengelola bahan makanan.
+
+### Fitur
+
+- **Login:** Pantry hanya dapat diakses oleh pengguna yang sudah login. Pengguna yang belum login akan melihat tombol **Login** untuk masuk ke akun. Setelah berhasil login, daftar bahan makanan akan langsung ditampilkan.
+- **Kartu Ringkasan:** Menampilkan dua informasi utama, yaitu *Total Ingredients* untuk menunjukkan jumlah seluruh bahan yang tersimpan dan *Expiring Soon* untuk menghitung bahan yang akan kedaluwarsa dalam 48 jam ke depan.
+- **Daftar Bahan:** Menampilkan informasi setiap bahan, mulai dari nama, jumlah dan satuan, lokasi penyimpanan, hingga tanggal kedaluwarsa. Setiap bahan juga memiliki indikator status dengan warna:
+  - Hijau: *Safe*
+  - Pink: *Use Soon* (kedaluwarsa dalam 3 hari atau kurang)
+  - Hitam: *Urgent / Expired*
+- **Pencarian, Filter, dan Pengurutan:** Memudahkan pengguna menemukan bahan tertentu berdasarkan nama, memfilter bahan berdasarkan kategori (*Vegetables, Protein, Fruits, Spices & Seasonings,* dan *Carbohydrates*), serta mengurutkan daftar berdasarkan *Nearest Expiry*, *Furthest Expiry*, *Name (A-Z)*, atau *Recently Added*.
+- **Tambah dan Edit Bahan:** Pengguna dapat menambahkan bahan baru atau memperbarui informasi bahan yang sudah tersimpan melalui *bottom sheet* yang dilengkapi validasi. Saat mengetik nama bahan, pengguna juga akan mendapatkan saran nama bahan dari daftar TheMealDB, sehingga lebih mudah memilih nama yang sesuai.
+- **Hapus Bahan:** Pengguna dapat menghapus bahan melalui menu ⋮ pada setiap item. Sebelum dihapus, aplikasi akan menampilkan konfirmasi untuk mencegah penghapusan yang tidak disengaja.
+- **Cari Resep dari Pantry:** Pengguna dapat memilih bahan tertentu menggunakan *checkbox* atau langsung menggunakan seluruh bahan yang belum kedaluwarsa. Bahan tersebut kemudian digunakan sebagai kata kunci untuk mencari resep yang sesuai dari katalog. Jika ada bahan yang tidak dikenali oleh katalog, bahan tersebut akan ditampilkan sebagai bahan yang dilewati (*skipped*).
+- **Integrasi dengan Smart Shopping List:** Bahan makanan yang sudah dibeli melalui modul *Smart Shopping List* dapat langsung dipindahkan ke Pantry, sehingga pengguna tidak perlu memasukkan ulang bahan yang sama secara manual.
+
+### Data Bahan (`PantryItem`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `name` | teks (maks. 100) | Nama bahan, wajib diisi |
+| `category` | pilihan | `vegetables`, `protein`, `fruits`, `spices`, `carbs`, `other` (default `other`) |
+| `quantity` | desimal | Jumlah bahan |
+| `unit` | pilihan | `pcs`, `g`, `kg`, `ml`, `l`, `clove`, `stalk`, `bunch`, `slice`, `pack` |
+| `storage` | pilihan | `chiller` (kulkas), `freezer`, `pantry` (suhu ruang / rak) |
+| `expiry_date` | tanggal | Tanggal kedaluwarsa (`YYYY-MM-DD`) |
+| `recipe_name` | teks, opsional | Nama bahan versi katalog resep, dipakai saat mencari resep |
+
+Field yang hanya dibaca (dihitung server): `quantity_display`, `unit_display`, `days_left`, `status`, `status_tone`, `status_label`, `is_expired`, `created_at`, `updated_at`.
+
+### Contoh Pemakaian API
+
+Semua endpoint Pantry memerlukan token login di header:
+
+```http
+Authorization: Token <token-dari-/api/auth/login/>
+```
+
+**Tambah bahan**
+
+```http
+POST /api/pantry/
+Content-Type: application/json
+
+{
+  "name": "Eggs",
+  "category": "protein",
+  "quantity": 6,
+  "unit": "pcs",
+  "storage": "chiller",
+  "expiry_date": "2026-12-20"
+}
+```
+
+**Cari resep dari bahan tertentu**
+
+```http
+GET /api/pantry/find-recipes/?items=3,5
+```
+
+```json
+{ "keywords": ["eggs", "spinach"], "skipped": ["Sambal Matah"], "catalog_empty": false }
+```
+
+**Kode status yang dipakai:** `200`/`201` berhasil, `400` data tidak valid (pesan error per field), `401` belum login, `404` bahan tidak ditemukan atau milik user lain.
+
+### Struktur Kode
+
+**Flutter (repositori ini)**
+
+| File | Isi |
+|---|---|
+| `lib/screens/pantry_tracker_page.dart` | Halaman utama Pantry: ringkasan, toolbar cari/filter/urut, tabel bahan |
+| `lib/screens/pantry/pantry_form_sheet.dart` | Form tambah/edit bahan beserta saran nama bahan |
+| `lib/screens/pantry/pantry_recipe_results_page.dart` | Hasil *Find recipes from pantry* |
+| `lib/services/pantry/pantry_service.dart` | Pemanggilan API Pantry dan penanganan error |
+| `lib/models/pantry_item.dart` | Model `PantryItem`, `PantrySummary`, `PantryRecipeKeywords` |
+| `test/pantry_test.dart` | Unit & widget test Pantry |
+
+**Django ([PBP-kel-3A/LeftOver](https://github.com/PBP-kel-3A/LeftOver))**
+
+| File | Isi |
+|---|---|
+| `pantry/models.py` | Model `PantryItem` dan `IngredientAlias` |
+| `pantry/api_views.py`, `pantry/api_urls.py` | Endpoint REST API untuk Flutter |
+| `pantry/serializers.py` | Validasi & format JSON bahan |
+| `pantry/services.py` | Pencocokan nama bahan ke katalog resep & daftar nama dari TheMealDB |
+| `pantry/tests.py`, `pantry/test_api.py` | Test halaman web dan API |
+
+### Menjalankan Test
+
+```bash
+# Flutter
+flutter test test/pantry_test.dart
+
+# Django (di folder LeftOver)
+python manage.py test pantry
+```
+
+---
+
+## AI Disclosure
+<details><summary><h3>ZULFA RAHMI NASUTION - 2506598324</h3></summary>
+
+Selama mengembangkan modul Pantry Tracker pada aplikasi mobile, saya menggunakan AI tools berupa Claude (Anthropic) melalui Claude Code untuk membantu proses pengembangan. AI ini digunakan untuk mengubah halaman Pantry dari Django ke Flutter, menghubungkan aplikasi dengan REST API menggunakan autentikasi token, membuat splash screen dan ikon aplikasi, serta membantu menulis dan menjalankan test.
+
+1. Keterbatasan AI
+
+Dalam proses pengembangan, ada beberapa hal yang menunjukkan bahwa AI masih memiliki keterbatasan dan tidak selalu memberikan hasil yang tepat.
+
+- AI tidak selalu mengetahui kondisi terbaru repositori kelompok. Sebagai contoh, AI sempat menyatakan bahwa splash screen belum tersedia di branch `main`, padahal perubahan tersebut sudah di-merge. Setelah diperiksa, ternyata branch `main` di lokal saya belum di-pull.
+- AI pernah membuat commit di branch yang kurang tepat, sehingga perubahan Pantry justru masuk ke branch `feat/splash-screen`. Akibatnya, riwayat commit perlu diperiksa dan dirapikan kembali.
+- Kode yang dihasilkan AI terkadang belum memperhitungkan kondisi tertentu (*edge cases*). Salah satu contohnya adalah fitur saran nama bahan yang sempat tidak menampilkan hasil ketika teks yang diketik sama persis dengan salah satu saran, seperti "egg".
+- AI juga tidak selalu bisa langsung menemukan sumber masalah pada konfigurasi. Misalnya, aplikasi Flutter Web sempat gagal terhubung ke server karena pengaturan CORS Django hanya mengizinkan port 3000.
+- Pada pengujian Django, beberapa test sempat gagal karena cache daftar bahan dari TheMealDB terbawa dari satu test ke test lainnya. Masalah ini tidak berasal dari kode Pantry, tetapi baru diketahui setelah seluruh test dijalankan secara bersamaan.
+
+2. Perbaikan yang Dilakukan Secara Manual
+
+Untuk memastikan hasil pengembangan tetap sesuai dengan kebutuhan proyek, saya melakukan beberapa pemeriksaan dan penyesuaian secara langsung.
+
+- Memeriksa hasil implementasi UI melalui Chrome dan Android Emulator, kemudian meminta AI melakukan revisi jika tampilannya belum sesuai. Beberapa bagian yang disesuaikan antara lain lengkungan border tabel bahan, susunan kartu ringkasan agar tampil vertikal di layar HP, tombol Clear, dan bentuk tombol Add Ingredient.
+- Menentukan sendiri beberapa keputusan desain agar tampilan Pantry Tracker tetap konsisten dengan modul lainnya. Contohnya, menyamakan tampilan halaman sebelum login dengan modul Favorites dan menggunakan bahasa Inggris sebagai bahasa utama aplikasi.
+- Memeriksa kembali setiap commit yang dibuat oleh AI. Jika ada commit yang tidak sesuai, saya membatalkannya dan melakukan commit serta push sendiri secara bertahap agar perubahan lebih mudah dipantau.
+- Menyelesaikan *merge conflict* melalui GitHub dengan menggabungkan perubahan dari anggota kelompok lain dan perubahan yang saya buat, bukan sekadar memilih salah satu versi.
+- Menjalankan kembali seluruh test Flutter dan Django setelah melakukan perbaikan untuk memastikan perubahan yang dilakukan tidak menyebabkan masalah pada fitur lainnya.
+
+3. Kesimpulan
+
+Dari proses pengembangan ini, saya merasa Claude cukup membantu mempercepat pekerjaan, terutama dalam penulisan kode, debugging, dan pengujian. Namun, hasil yang diberikan AI tidak selalu bisa langsung digunakan karena masih ada kemungkinan kesalahan, baik dari sisi implementasi maupun pemahaman terhadap kondisi proyek.
+
+Karena itu, AI saya gunakan sebagai alat bantu selama proses pengembangan, bukan sebagai pengganti peran developer. Setiap hasil yang diberikan tetap perlu diperiksa, diuji secara langsung, dan disesuaikan dengan kebutuhan Pantry Tracker serta struktur proyek LeftOver sebelum akhirnya digabungkan ke repositori.
+
+Link Chat: https://docs.google.com/document/d/192XawJwxvNmgVdNN0vHBI7s8IS2gdPEtadKU2G1rGzI/edit?usp=sharing
+</details>

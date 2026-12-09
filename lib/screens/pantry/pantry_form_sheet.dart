@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/pantry_item.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 // Warna dari static/css/pantry.css (versi web)
-const _deepRed = Color(0xFF7C1A0F);
-const _panel = Color(0xFFECE5D3);
-const _inputBorder = Color(0xFFE0D6BA);
-const _sage = Color(0xFF74A480);
-const _ink = Color(0xFF1E1B19);
-const _labelColor = Color(0xFF2E2A26);
-const _placeholder = Color(0xFF8D9089);
-const _bodyText = Color(0xFF4B4740);
+const _deepRed = AppColors.tomato;
+const _panel = AppColors.cream;
+const _inputBorder = AppColors.border;
+const _sage = AppColors.leaf;
+const _ink = AppColors.ink;
+const _labelColor = AppColors.ink;
+const _placeholder = AppColors.muted;
+const _bodyText = AppColors.muted;
 
 /// Sama dengan batas DecimalField di Django: max_digits=8, decimal_places=2.
 String? validatePantryQuantity(String? value) {
@@ -194,7 +195,7 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
   InputDecoration _decoration({String? hint, String? errorText}) {
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           borderSide: BorderSide(color: color, width: width),
         );
 
@@ -206,7 +207,10 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
       isDense: true,
       filled: true,
       fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.content,
+        vertical: 14,
+      ),
       border: border(_inputBorder),
       enabledBorder: border(_inputBorder),
       focusedBorder: border(_sage, 2),
@@ -242,10 +246,10 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
 
     return Padding(
       padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 12,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
+        left: AppSpacing.page,
+        right: AppSpacing.page,
+        top: AppSpacing.item,
+        bottom: MediaQuery.viewInsetsOf(context).bottom + AppSpacing.page,
       ),
       child: Form(
         key: _formKey,
@@ -267,7 +271,7 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.content),
               Row(
                 children: [
                   Container(
@@ -286,11 +290,7 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
                   const SizedBox(width: 10),
                   Text(
                     _isEdit ? 'Edit Ingredient' : 'Log New Ingredient',
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: _ink,
-                    ),
+                    style: AppTextStyles.sectionTitle.copyWith(color: _ink),
                   ),
                 ],
               ),
@@ -306,7 +306,7 @@ class _PantryFormSheetState extends State<_PantryFormSheet> {
                   height: 1.5,
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.page),
               _LabeledField(
                 label: 'Ingredient Name',
                 required: true,

@@ -4,6 +4,7 @@ import 'package:leftover_mobile/screens/login_page.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
+import 'package:leftover_mobile/theme/app_design.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -154,7 +155,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ..showSnackBar(
           const SnackBar(
             content: Text('Logged out successfully!'),
-            backgroundColor: Color(0xFF264736),
+            backgroundColor: AppColors.forest,
           ),
         );
     } catch (_) {
@@ -192,7 +193,7 @@ class _ProfilePageState extends State<ProfilePage> {
         appBar: AppBar(title: const Text('Profile')),
         body: Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpacing.page),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -243,29 +244,29 @@ class _ProfilePageState extends State<ProfilePage> {
       appBar: AppBar(title: const Text('Profile')),
       body: Center(
         child: Padding(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.all(AppSpacing.page),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               const CircleAvatar(
                 radius: 44,
-                backgroundColor: Color(0xFF335F49),
+                backgroundColor: AppColors.forest,
                 child: Icon(Icons.person, size: 48, color: Colors.white),
               ),
               const SizedBox(height: 16),
               Text(
                 _username,
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF15281E),
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'You are logged in to your LeftOver account.',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 13, color: Color(0xFF71655F)),
+                style: AppTextStyles.subtitle.copyWith(fontSize: 14),
               ),
               const SizedBox(height: 28),
               SizedBox(
@@ -285,7 +286,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       : const Icon(Icons.logout),
                   label: Text(_isLoggingOut ? 'Logging out...' : 'Logout'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF7A1A0F),
+                    backgroundColor: AppColors.tomato,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

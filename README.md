@@ -74,6 +74,176 @@ Aplikasi mobile LeftOver (Flutter) tidak menyimpan data secara lokal maupun mand
 
 ---
 
+---
+
+## Dokumentasi Tampilan Aplikasi
+
+Bagian ini menampilkan dokumentasi visual antarmuka LeftOver Mobile beserta gambaran singkat alur penggunaan setiap fitur. Seluruh screenshot disimpan pada direktori `Docs/img/`.
+
+### 1. Recipe Catalog
+
+#### Search and Filter Recipes
+
+Pengguna dapat mencari resep berdasarkan nama atau kategori, serta memfilter resep berdasarkan kategori dan bahan makanan (*ingredients*) yang dimiliki. Pada bagian *Filter by Your Leftovers*, pengguna dapat memilih bahan yang tersedia atau menambahkan nama bahan secara manual.
+
+![Recipe Catalog - Search and Filter](Docs/img/Search-Filter-RecipeCatalog.jpeg)
+
+#### Recipe Details and Recipe Management
+
+Halaman detail menampilkan informasi resep, termasuk gambar, kategori, asal resep, daftar bahan beserta takarannya, dan informasi resep lainnya. Akun dengan hak akses *staff* atau *superuser* dapat mengedit dan menghapus resep melalui halaman ini.
+
+![Recipe Catalog - Recipe Details](Docs/img/Add-Delete-RecipeCatalog.jpeg)
+
+### 2. Reviews and Ratings
+
+#### Write a Review
+
+Pengguna yang sudah login dapat memberikan ulasan pada halaman detail resep. Pengguna dapat memberikan rating bintang, menuliskan pengalaman memasak, serta menambahkan foto dokumentasi. Ulasan yang telah dibuat juga dapat diedit.
+
+![Reviews and Ratings - Write a Review](Docs/img/Write-Review.jpeg)
+
+### 3. Smart Shopping List
+
+#### Add and Manage Shopping Items
+
+Pengguna dapat menambahkan bahan makanan yang perlu dibeli beserta kuantitasnya. Daftar belanja dapat ditampilkan berdasarkan status barang, yaitu seluruh barang, belum dibeli, dan sudah dibeli. Bahan yang sudah dibeli dapat dipindahkan ke Pantry Tracker agar tidak perlu dimasukkan kembali secara manual.
+
+![Smart Shopping List - Add and Manage Items](Docs/img/Add-ShoppingList-Shopping.jpeg)
+
+### 4. Pantry Tracker
+
+#### Pantry Overview
+
+Halaman Pantry Overview menampilkan ringkasan jumlah seluruh bahan (*Total Ingredients*) dan bahan yang akan kedaluwarsa dalam 48 jam ke depan (*Expiring Soon*). Pengguna juga dapat melihat daftar bahan beserta jumlah, kategori, lokasi penyimpanan, dan perkiraan waktu hingga kedaluwarsa.
+
+![Pantry Tracker - Overview](Docs/img/Overview-Pantry.jpeg)
+
+#### Add Ingredient
+
+Pengguna dapat menambahkan bahan makanan ke Pantry dengan mengisi nama bahan, kategori, kuantitas, satuan, lokasi penyimpanan, dan perkiraan tanggal kedaluwarsa.
+
+![Pantry Tracker - Add Ingredient](Docs/img/AddIngredient-Pantry.jpeg)
+
+### 5. Favorite Recipes
+
+#### Add Recipe to Favorites
+
+Pengguna dapat menekan tombol berbentuk hati (*love button*) pada kartu resep untuk menambahkan resep ke daftar favorit.
+
+![Favorite Recipes - Add to Favorites](Docs/img/AddFavorite-Favorite.jpeg)
+
+#### Favorite Recipes Page
+
+Resep yang telah ditambahkan akan muncul pada halaman *My Favorite Recipes*. Pengguna dapat melihat kembali resep yang tersimpan dan mencari resep tertentu melalui kolom pencarian.
+
+![Favorite Recipes - Favorite Page](Docs/img/Page-Favorite.jpeg)
+
+#### Personal Notes
+
+Pengguna dapat menambahkan dan mengedit *personal notes* pada setiap resep favorit. Catatan ini dapat digunakan untuk menyimpan pengingat atau penyesuaian pribadi saat memasak resep tersebut.
+
+![Favorite Recipes - Personal Notes](Docs/img/Personal-Notes-Favorite.jpeg)
+
+---
+
+## Detail Fitur: *Recipe Catalog*
+
+**Penanggung jawab:** Raffa Zia Arya Putra - 2506619285
+
+Katalog Resep adalah halaman utama aplikasi LeftOver. Di halaman ini pengguna dapat menjelajahi kumpulan resep yang berasal dari TheMealDB maupun resep yang ditambahkan sendiri, mencari resep berdasarkan nama atau kategori, dan memfilter resep berdasarkan bahan sisa yang dimiliki. Katalog dapat diakses oleh semua pengguna, termasuk tamu yang belum login.
+
+Data resep beserta bahan-bahannya disimpan di database Django dan diambil melalui REST API. Aplikasi Flutter menampilkan data tersebut dalam bentuk kartu resep, halaman detail, dan form untuk menambah atau mengubah resep.
+
+### Fitur
+
+- **Daftar Resep:** Resep ditampilkan dalam bentuk kartu berisi foto, rata-rata rating dan jumlah ulasan, nama, kategori, serta jumlah bahan. Daftar dapat dimuat ulang dengan menarik layar ke bawah (*pull to refresh*), dan tersedia tombol *Back to top* untuk kembali ke atas.
+- **Pencarian:** Pengguna dapat mencari resep berdasarkan nama, kategori, atau asal daerah (*area*) resep.
+- **Filter Kategori:** Melalui tombol filter, pengguna dapat memilih kategori resep tertentu, lalu menerapkan atau mengatur ulang (*Reset all*) filter tersebut.
+- **Filter Berdasarkan Bahan Sisa:** Pada bagian *Filter by Your Leftovers*, pengguna dapat memilih bahan cepat (*Egg, Chicken, Onion, Potato*) atau mengetik nama bahan sendiri. Hanya resep yang mengandung **semua** bahan yang dipilih yang akan ditampilkan.
+- **Detail Resep:** Menampilkan foto, kategori, asal daerah, negara, daftar bahan beserta takarannya, langkah memasak, dan tautan YouTube (jika ada). Di bagian bawah halaman detail terdapat bagian *Reviews & Ratings*.
+- **Favorit dari Katalog:** Pengguna yang sudah login dapat menambah atau menghapus resep dari favorit melalui ikon hati di kartu resep maupun tombol *Add to Favorites* di halaman detail. Pengguna yang belum login akan mendapat pesan untuk login terlebih dahulu.
+- **Tambah Resep:** Pengguna yang sudah login dapat menambahkan resep baru melalui tombol *Add Recipe*. Form dilengkapi validasi, dan bahan dapat ditambah atau dihapus satu per satu (nama bahan dan takaran wajib diisi). Nama bahan yang sama tidak boleh dimasukkan dua kali.
+- **Edit dan Hapus Resep:** Tombol *Edit Recipe* dan *Delete Recipe* hanya muncul untuk akun *staff* atau *superuser*. Sebelum resep dihapus, aplikasi menampilkan konfirmasi terlebih dahulu.
+
+### Data Resep (`Recipe`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `name` | teks (maks. 200) | Nama resep, wajib diisi |
+| `alternate_name` | teks, opsional | Nama lain resep |
+| `category` | teks, opsional | Kategori resep, mis. `Dessert`, `Side` |
+| `area` | teks, opsional | Asal daerah / masakan, mis. `Indonesian` |
+| `country` | teks, opsional | Negara asal resep |
+| `instructions` | teks, opsional | Langkah-langkah memasak |
+| `image_url` | URL, opsional | Foto resep |
+| `youtube_url` | URL, opsional | Video cara memasak |
+| `tags` | teks, opsional | Tag resep, dipisahkan koma |
+| `ingredients` | daftar | Daftar bahan, masing-masing berisi `name` dan `measure` |
+
+Field yang hanya dibaca (diisi server): `id`, `mealdb_id`, `created_by`, `date_modified`.
+
+### Contoh Pemakaian API
+
+Melihat dan mencari resep tidak memerlukan login. Menambah resep memerlukan token login, sedangkan mengubah dan menghapus resep hanya dapat dilakukan oleh akun *staff* atau *superuser*.
+
+**Cari resep dengan bahan tertentu**
+
+```http
+GET /api/recipes/?search=chicken&category=Side&ingredients=Egg,Onion
+```
+
+**Tambah resep**
+
+```http
+POST /api/recipes/
+Authorization: Token <token-dari-/api/auth/login/>
+Content-Type: application/json
+
+{
+  "name": "Nasi Goreng Telur",
+  "category": "Main Course",
+  "area": "Indonesian",
+  "instructions": "Tumis bawang, masukkan telur, lalu nasi...",
+  "ingredients": [
+    { "name": "Rice", "measure": "2 cups" },
+    { "name": "Egg", "measure": "2" }
+  ]
+}
+```
+
+**Kode status yang dipakai:** `200`/`201` berhasil, `400` data tidak valid, `401` belum login, `403` bukan *staff*/*superuser* saat mengubah atau menghapus resep, `404` resep tidak ditemukan.
+
+### Struktur Kode
+
+**Flutter (repositori ini)**
+
+| File | Isi |
+|---|---|
+| `lib/screens/recipe/katalog_resep_page.dart` | Halaman katalog: pencarian, filter kategori & bahan, kartu resep |
+| `lib/screens/recipe/recipe_detail_page.dart` | Halaman detail resep, tombol favorit, edit & hapus resep |
+| `lib/screens/recipe/create_recipe_page.dart` | Form tambah/edit resep beserta daftar bahan |
+| `lib/services/recipe/recipe_service.dart` | Pemanggilan API resep |
+| `lib/models/recipe.dart` | Model `Recipe` dan `RecipeIngredient` |
+
+**Django ([PBP-kel-3A/LeftOver](https://github.com/PBP-kel-3A/LeftOver))**
+
+| File | Isi |
+|---|---|
+| `recipes/models.py` | Model `Recipe`, `Ingredient`, dan `RecipeIngredient` |
+| `recipes/api_views.py`, `recipes/api_urls.py` | Endpoint REST API untuk Flutter |
+| `recipes/serializers.py` | Validasi & format JSON resep beserta bahannya |
+| `recipes/services.py`, `recipes/management/` | Pengambilan data resep dari TheMealDB |
+| `recipes/tests.py` | Test halaman web dan API |
+
+### Menjalankan Test
+
+```bash
+# Django (di folder LeftOver)
+python manage.py test recipes
+```
+
+---
+
 ## Detail Fitur: *Pantry Tracker*
 
 **Penanggung jawab:** Zulfa Rahmi Nasution - 2506598324
@@ -213,6 +383,39 @@ Dari proses pengembangan ini, saya merasa Claude cukup membantu mempercepat peke
 Karena itu, AI saya gunakan sebagai alat bantu selama proses pengembangan, bukan sebagai pengganti peran developer. Setiap hasil yang diberikan tetap perlu diperiksa, diuji secara langsung, dan disesuaikan dengan kebutuhan Pantry Tracker serta struktur proyek LeftOver sebelum akhirnya digabungkan ke repositori.
 
 Link Chat: https://docs.google.com/document/d/192XawJwxvNmgVdNN0vHBI7s8IS2gdPEtadKU2G1rGzI/edit?usp=sharing
+</details>
+
+<details><summary><h3>RAFFA ZIA ARYA PUTRA - 2506619285</h3></summary>
+
+Selama mengembangkan modul Recipe Catalog pada aplikasi mobile LeftOver, saya menggunakan AI tools berupa **ChatGPT (OpenAI)** sebagai alat bantu dalam proses pengembangan. AI digunakan untuk membantu memahami implementasi Flutter dan Dart, menelusuri error yang muncul selama pengembangan, memberikan arahan terkait integrasi data resep dengan API, serta membantu mengevaluasi dan menyesuaikan perilaku antarmuka berdasarkan kebutuhan UI/UX.
+
+1. Keterbatasan AI
+
+Dalam proses pengembangan, terdapat beberapa keterbatasan AI yang perlu diperhatikan.
+
+- AI tidak selalu mengetahui kondisi terbaru repositori dan perubahan kode yang telah dilakukan oleh anggota kelompok. Karena itu, saran yang diberikan berdasarkan potongan kode atau konteks sebelumnya belum tentu sepenuhnya sesuai dengan versi file terbaru.
+- Saran implementasi AI terkadang perlu disesuaikan kembali dengan struktur proyek, dependensi, dan pola kode yang sudah digunakan dalam aplikasi LeftOver.
+- AI dapat memberikan solusi yang secara konsep terlihat sesuai, tetapi belum tentu langsung berjalan dengan benar pada semua kondisi. Perubahan pada halaman katalog, navigasi, maupun integrasi API tetap perlu diperiksa melalui proses running dan testing aplikasi.
+- AI tidak dapat memastikan bahwa hasil tampilan sudah sama dengan rancangan UI/UX hanya berdasarkan deskripsi. Kesesuaian tampilan dan interaksi tetap perlu dinilai dengan membandingkan hasil implementasi terhadap desain serta kebutuhan tim.
+
+2. Perbaikan yang Dilakukan Secara Manual
+
+Untuk memastikan hasil pengembangan tetap sesuai dengan kebutuhan proyek, saya melakukan pemeriksaan dan penyesuaian secara langsung.
+
+- Memeriksa kembali saran kode yang diberikan AI sebelum menerapkannya, terutama agar perubahan tetap sesuai dengan struktur folder, model, service, dan halaman yang digunakan pada proyek Flutter.
+- Menjalankan aplikasi dan memeriksa hasil implementasi secara langsung melalui browser atau emulator untuk memastikan halaman katalog, pencarian, filter, dan navigasi berjalan sesuai harapan.
+- Menyesuaikan kembali implementasi antarmuka berdasarkan masukan dan keputusan UI/UX tim, sehingga perilaku komponen seperti kartu resep, kolom pencarian, filter, dan scrolling tetap mengikuti rancangan yang disepakati.
+- Memeriksa integrasi API dan penanganan berbagai kondisi tampilan, seperti data berhasil dimuat, proses loading, data kosong, maupun ketika terjadi error.
+- Memeriksa perubahan file dan hasil Git sebelum melakukan commit atau push agar perubahan pada modul Recipe Catalog tidak mengganggu pekerjaan anggota kelompok lainnya.
+
+3. Kesimpulan
+
+Dari proses pengembangan ini, saya merasa ChatGPT membantu mempercepat proses memahami kode, menelusuri error, dan mencari alternatif solusi selama pengembangan Recipe Catalog. Namun, saran yang diberikan AI tidak selalu dapat langsung diterapkan karena AI belum tentu memahami kondisi repositori dan kebutuhan UI/UX terbaru secara menyeluruh.
+
+Oleh karena itu, AI digunakan sebagai alat bantu selama proses pengembangan, bukan sebagai pengganti peran developer. Setiap saran dan perubahan tetap perlu ditinjau, disesuaikan, serta diuji secara langsung agar hasil akhir sesuai dengan kebutuhan modul Recipe Catalog dan tidak mengganggu integrasi aplikasi LeftOver secara keseluruhan.
+
+Link Chat : https://chatgpt.com/share/6b196081-2b40-83ec-8f21-fa5a29ac55e6
+
 </details>
 
 <details><summary><h3>KARYN ISABELLE DEXTER - 2506656860</h3></summary>

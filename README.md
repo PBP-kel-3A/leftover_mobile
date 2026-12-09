@@ -28,13 +28,13 @@ LeftOver adalah aplikasi mobile rekomendasi resep yang membantu mahasiswa, anak 
 
 ## Alur Pengintegrasian Data (Situs Web & Aplikasi Mobile)
 
-Aplikasi mobile LeftOver (Flutter) tidak menyimpan data secara lokal maupun mandiri, melainkan terhubung langsung dengan basis data situs web (Django) dari Proyek Tengah Semester. Alur pengintegrasian datanya adalah sebagai berikut:
+Data utama aplikasi mobile LeftOver (Flutter) disimpan pada backend situs web (Django) dari Proyek Tengah Semester dan diakses melalui REST API. Informasi autentikasi disimpan secara lokal melalui `flutter_secure_storage`. Alur pengintegrasian datanya adalah sebagai berikut:
 
 1. **Backend (Web Service):** Proyek web Django telah dilengkapi dengan modul API menggunakan **Django REST Framework (DRF)**. Setiap modul memiliki *endpoint* (URL API) tersendiri yang mengembalikan dan menerima data dalam format JSON.
 2. **Frontend (Mobile):** Aplikasi Flutter menggunakan pemanggilan asinkron (misalnya menggunakan *package* `http` atau `dio`) untuk menembak *endpoint* REST API Django tersebut.
 3. **Alur Data:** 
    - Ketika pengguna melihat katalog resep atau daftar pantry di aplikasi, Flutter akan melakukan `GET request` ke API Django, menerima data JSON, mem-parsing-nya, dan menampilkannya melalui *Widget*.
-   - Ketika pengguna menambahkan bahan makanan, memberikan rating, atau melakukan autentikasi, Flutter akan mengirimkan `POST/PUT/DELETE request` beserta *payload* JSON ke API Django. Django kemudian memvalidasi, memproses, dan menyimpan perubahan tersebut ke dalam *database* PostgreSQL di PWS.
+   - Ketika pengguna menambahkan bahan makanan, memberikan rating, atau melakukan autentikasi, Flutter akan mengirimkan `POST/PUT/DELETE request` beserta *payload* JSON (atau `multipart/form-data` untuk ulasan dengan foto) ke API Django. Django kemudian memvalidasi, memproses, dan menyimpan perubahan tersebut ke dalam *database* PostgreSQL di PWS.
 
 ## Daftar Modul dan Fungsionalitas Utama
 
@@ -54,8 +54,10 @@ Aplikasi mobile LeftOver (Flutter) tidak menyimpan data secara lokal maupun mand
 | Auth | `/api/auth/login/` | POST | Login pengguna |
 | Auth | `/api/auth/register/` | POST | Registrasi akun baru |
 | Auth | `/api/auth/logout/` | POST | Logout pengguna |
+| Auth | `/api/auth/me/` | GET | Informasi pengguna yang sedang login |
 | Reviews | `/api/reviews/` | GET, POST | Lihat daftar & tambah ulasan |
 | Reviews | `/api/reviews/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus ulasan |
+| Reviews | `/api/reviews/<id>/images/<image_id>/` | DELETE | Hapus foto individual milik pengguna |
 | Recipes | `/api/recipes/` | GET, POST | Lihat daftar & tambah resep |
 | Recipes | `/api/recipes/<id>/` | GET, PUT, PATCH, DELETE | Detail, edit, & hapus resep |
 | Favorites | `/api/favorites/` | GET, POST | Lihat daftar resep favorit milik pengguna & tambahkan resep ke favorit |
@@ -351,6 +353,178 @@ python manage.py test pantry
 
 ---
 
+## Detail Fitur: *Reviews and Ratings*
+
+**Penanggung jawab:** Elisia Catherine - 2506533570
+
+Reviews and Ratings memungkinkan pengguna memberikan penilaian dan membagikan pengalaman setelah mencoba suatu resep. Pengguna lain dapat membaca ulasan dan melihat foto hasil masakan sebelum memutuskan untuk mencoba resep tersebut. Data ulasan disimpan dalam database Django dan diakses melalui REST API. Foto disimpan melalui Cloudinary, sementara Flutter menyediakan antarmuka untuk membaca dan mengelola ulasan.
+
+### Fitur
+
+- **Lihat Ulasan:** Tamu maupun pengguna terdaftar dapat membaca ulasan pada halaman detail resep, termasuk nama pengguna, rating, komentar, waktu pemberian ulasan, dan foto apabila ada.
+- **Ringkasan Rating:** Menampilkan rata-rata rating dan jumlah ulasan pada resep yang dipilih.
+- **Tambah Ulasan:** Pengguna yang sudah login dapat memberikan rating 1–5 bintang, komentar (opsional), dan foto dokumentasi (opsional). Setiap pengguna hanya dapat memberikan satu ulasan per resep.
+- **Edit Ulasan:** Pemilik ulasan dapat memperbarui rating dan komentar serta mengelola fotonya. Ulasan yang diperbarui akan memiliki penanda *(edited)*.
+- **Hapus Ulasan:** Pemilik ulasan dapat menghapus ulasan melalui dialog konfirmasi yang muncul setelah memilih hapus ulasan.
+- **Upload dan Preview Foto:** Mendukung maksimal tiga foto per ulasan dalam format JPG, PNG, atau WebP dengan ukuran maksimal 2 MB per foto. Foto dapat ditinjau sebelum diunggah dan dibuka dalam tampilan yang lebih besar.
+- **Pengelolaan Foto:** Pengguna dapat membatalkan pemilihan foto, menambahkan foto ketika mengedit, dan menghapus foto tersimpan secara individual (per-foto). Penghapusan foto tersimpan dilakukan langsung setelah konfirmasi, bukan menunggu penyimpanan form edit.
+- **Loading State dan Penanganan Error:** Indikator loading ditampilkan selama operasi berlangsung untuk mencegah pengiriman request berulang.
+- **Autorisasi:** Backend memvalidasi kepemilikan ulasan dan foto sebelum mengizinkan perubahan atau penghapusan.
+
+### Data Ulasan (`Review`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | integer | ID ulasan |
+| `recipe` | foreign key | Resep yang diulas |
+| `user` | foreign key | Pemilik ulasan |
+| `rating` | integer | Rating 1–5 |
+| `comment` | teks, opsional | Pengalaman memasak |
+| `created_at` | datetime | Waktu pembuatan |
+| `updated_at` | datetime | Waktu pembaruan |
+| `is_edited` | boolean | Penanda ulasan telah diedit |
+
+Flutter juga menggunakan `username`, `images`, dan `time_ago` dari respons API untuk menampilkan ulasan.
+
+### Data Foto (`ReviewImage`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | integer | ID foto |
+| `review` | foreign key | Ulasan pemilik foto |
+| `image` | URL | URL foto Cloudinary |
+| `public_id` | teks | Identitas file Cloudinary untuk cleanup |
+
+Relasi `Review` dan `ReviewImage` adalah *one-to-many*. Database menerapkan batasan rating dan keunikan pasangan pengguna dan resep. Penghapusan ulasan menghapus record foto terkait melalui *cascade deletion*. Django signal menjadwalkan cleanup Cloudinary setelah transaksi berhasil. Kegagalan cleanup eksternal dicatat oleh backend; keberhasilan penghapusan record tidak menjamin file eksternal selalu berhasil dihapus.
+
+### Contoh Pemakaian API
+
+**Melihat ulasan resep** (tanpa token)
+
+```http
+GET /api/reviews/?recipe=1
+```
+
+**Menambahkan ulasan tanpa foto**
+
+```http
+POST /api/reviews/
+Authorization: Token <token>
+Content-Type: application/json
+
+{
+  "recipe": 1,
+  "rating": 5,
+  "comment": "The recipe was delicious!"
+}
+```
+
+**Menambahkan ulasan dengan foto**
+
+```bash
+curl -X POST "$BASE_URL/api/reviews/" \
+  -H "Authorization: Token $TOKEN" \
+  -F "recipe=1" \
+  -F "rating=5" \
+  -F "comment=The recipe was delicious!" \
+  -F "images=@photo1.jpg" \
+  -F "images=@photo2.png"
+```
+
+**Mengedit ulasan**
+
+```http
+PATCH /api/reviews/1/
+Authorization: Token <token>
+Content-Type: application/json
+
+{
+  "rating": 4,
+  "comment": "I tried the recipe again with a few adjustments."
+}
+```
+
+**Menghapus foto individual**
+
+```http
+DELETE /api/reviews/1/images/2/
+Authorization: Token <token>
+```
+
+**Menghapus ulasan**
+
+```http
+DELETE /api/reviews/1/
+Authorization: Token <token>
+```
+
+**Kode status:** `200`/`201`/`204` berhasil, `400` data tidak valid, `401` belum terautentikasi, `403` tidak memiliki izin, dan `404` data tidak ditemukan.
+
+### Integrasi Cloudinary
+
+1. Pengguna memilih foto melalui Flutter menggunakan `image_picker`.
+2. Flutter memeriksa jumlah, format, dan ukuran foto.
+3. Flutter mengirim data ulasan dan foto menggunakan `multipart/form-data`.
+4. Django memvalidasi ulang file dan mengunggahnya ke Cloudinary.
+5. URL dan `public_id` disimpan pada database Django.
+6. Flutter menampilkan data ulasan terbaru.
+7. Penghapusan foto atau ulasan memicu cleanup melalui backend.
+
+Credential Cloudinary dikelola pada backend, bukan di dalam source code Flutter.
+
+### Struktur Kode
+
+**Flutter (repositori ini)**
+
+| File | Isi |
+|---|---|
+| `lib/widgets/review_section.dart` | Daftar ulasan, ringkasan rating, form, preview, dan pengelolaan foto |
+| `lib/models/review.dart` | Model `Review`, `ReviewImage`, dan parsing JSON |
+| `lib/screens/recipe/recipe_detail_page.dart` | Integrasi ulasan pada detail resep |
+| `lib/services/api_client.dart` | Request REST API, token, dan multipart |
+
+**Django ([PBP-kel-3A/LeftOver](https://github.com/PBP-kel-3A/LeftOver))**
+
+| File | Isi |
+|---|---|
+| `reviews/models.py` | Model, constraints, dan signal cleanup |
+| `reviews/api_views.py`, `reviews/api_urls.py` | Endpoint REST API |
+| `reviews/image_service.py` | Validasi, upload, dan cleanup Cloudinary |
+| `reviews/views.py`, `reviews/templates/reviews/` | Fitur ulasan Django Web |
+| `reviews/migrations/0006_reviewimage_public_id.py` | Migration identitas foto Cloudinary |
+| `reviews/tests.py`, `reviews/test_mobile_api.py`, `reviews/test_image_api.py`, `reviews/test_migrations.py` | Pengujian ulasan, API, foto, dan migration |
+
+### Menjalankan Test
+
+```bash
+# Flutter
+flutter analyze
+flutter test
+
+# Django (di folder LeftOver)
+python manage.py test reviews
+```
+
+## Detail Fitur: *Authentication*
+
+**Penanggung jawab:** Elisia Catherine - 2506533570
+
+Authentication memungkinkan pengguna membuat akun, masuk ke aplikasi, mengakses fitur personal, dan keluar dari akun. Flutter terintegrasi dengan database pengguna Django yang sama dengan situs web LeftOver.
+
+### Fitur
+
+- **Registrasi:** Pengguna membuat akun melalui halaman Register dengan validasi input.
+- **Login:** Django memvalidasi kredensial dan mengembalikan token autentikasi setelah login berhasil.
+- **Persistent Authentication:** Informasi autentikasi disimpan menggunakan `flutter_secure_storage` agar dapat digunakan kembali selama token masih valid.
+- **Profile:** Pengguna dapat melihat informasi akun dan mengakses fitur logout.
+- **Logout:** Aplikasi meminta pencabutan token pada backend dan membersihkan informasi autentikasi lokal.
+- **Guest Access:** Tamu dapat menjelajahi katalog, detail resep, dan membaca ulasan.
+- **Protected Features:** Pengelolaan pantry, shopping list, favorit, pembuatan resep, dan ulasan pribadi memerlukan autentikasi.
+- **Post-login Navigation:** Pengguna kembali ke halaman asal setelah login berhasil. Create Recipe dan Add Review melanjutkan ke form; Favorite memerlukan satu klik lagi sebagai konfirmasi tindakan. Pantry, Shopping List, dan Favorites memuat ulang data setelah login. Membatalkan login tidak dianggap sebagai autentikasi berhasil.
+- **Penanganan Error:** Aplikasi memberikan umpan balik ketika kredensial atau data registrasi tidak valid.
+
+Implementasi autentikasi terintegrasi dengan Pantry Tracker, Smart Shopping List, Favorite Recipes, Recipe Catalog, serta Reviews and Ratings untuk memberikan pengalaman pengguna yang konsisten antarmodul.
+
 ## AI Disclosure
 <details><summary><h3>ZULFA RAHMI NASUTION - 2506598324</h3></summary>
 
@@ -424,3 +598,15 @@ Pada pengerjaan fitur Smart Shopping List, aku bertanggung jawab menentukan fitu
 Karena masih cukup baru dalam mengenal Flutter, aku banyak menggunakan AI untuk bertanya mengenai konsep-konsep dasar Flutter, cara kerja komponen tertentu, serta bagaimana konsep tersebut dapat diterapkan dalam pengembangan fitur. Ketika menemukan bagian yang belum aku pahami atau mengalami kesulitan dalam menentukan cara implementasinya, aku menggunakan AI untuk mendapatkan penjelasan dan arahan, kemudian mencoba menerapkannya dalam kode yang aku kerjakan.
 
 Selain itu, AI juga digunakan untuk membantu membuat unit test pada fitur Smart Shopping List. Penggunaan AI selama proses pengembangan terutama ditujukan untuk membantu memahami konsep Flutter, mencari solusi ketika mengalami kendala, dan mendukung proses pengujian fitur. Meskipun demikian, aku tetap terlibat dalam menentukan kebutuhan fitur dan mengerjakan implementasinya secara mandiri dengan bantuan AI ketika diperlukan.
+</details>
+
+<details><summary><h3>ELISIA CATHERINE - 2506533570</h3></summary>
+
+Dalam pengembangan modul Reviews and Ratings serta Autentikasi pada aplikasi LeftOver Mobile, saya menggunakan ChatGPT (OpenAI) sebagai alat bantu untuk memahami konsep Flutter, merancang alur implementasi, mengintegrasikan REST API Django, melakukan debugging, serta menyusun skenario pengujian. Selama proses pengembangan, saya tidak langsung menerima setiap solusi yang diberikan AI, melainkan juga mempertanyakan alasan di balik pendekatan yang disarankan oleh ai, membandingkan alternatif solusi yang mungkin ada, dan mengevaluasi kesesuaiannya dengan kebutuhan aplikasi kelompok saya. Saya juga mempertimbangkan aspek konsistensi antarmodul, pengalaman pengguna, serta potensi dampak perubahan kode terhadap fitur yang dikembangkan oleh anggota kelompok lain sehingga terlihat beberapa kali saya ada membuat branch/file baru untuk menghindari konflik.
+
+Saya menyadari bahwa AI memiliki keterbatasan dalam memahami keseluruhan konteks proyek dan tidak selalu menghasilkan solusi yang langsung tepat seperti yang diinginkan. Oleh karena itu, saya melakukan verifikasi melalui peninjauan kode, pemeriksaan Git diff, pengujian otomatis dan manual, serta evaluasi terhadap hasil integrasi antarmodul kami. Ketika menemukan kendala seperti ketidaksesuaian status autentikasi, merge conflict, atau kegagalan GitHub Actions, saya berusaha memahami penyebabnya sebelum menentukan tindakan perbaikan. Penggunaan AI dalam proyek ini membantu saya mengembangkan kemampuan berpikir kritis, pemecahan masalah, dan pengambilan keputusan secara lebih terstruktur (step by step). Dengan demikian, AI berperan sebagai mitra belajar dan pengembangan, sementara keputusan implementasi, validasi hasil, serta tanggung jawab terhadap kualitas kode tetap berada pada saya sebagai developer di modul saya.
+
+Secara keseluruhan, ChatGPT membantu mempercepat proses pengembangan, terutama dalam memahami integrasi Django dan Flutter, autentikasi, REST API, pengelolaan foto, dan debugging. Namun, hasil AI masih memerlukan pemeriksaan serta penyesuaian terhadap kebutuhan proyek dan kondisi penggunaan sebenarnya. Saya menggunakan AI sebagai alat bantu, bukan pengganti tanggung jawab developer. Setiap perubahan perlu dipahami, diperiksa, dan diuji sebelum digabungkan ke repositori kelompok.
+
+Link Chat: https://docs.google.com/document/d/1O6qlCg2jeWsCib2IHGKQHAGLmajvzXnzSFuUMdIg7Iw/edit?usp=sharing
+</details>

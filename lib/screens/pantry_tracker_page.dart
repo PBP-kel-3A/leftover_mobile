@@ -7,6 +7,7 @@ import 'package:leftover_mobile/screens/pantry/pantry_form_sheet.dart';
 import 'package:leftover_mobile/screens/pantry/pantry_recipe_results_page.dart';
 import 'package:leftover_mobile/services/pantry/pantry_service.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 /// Versi Flutter dari halaman pantry/pantry_list.html (Django).
 class PantryTrackerPage extends StatefulWidget {
@@ -133,16 +134,15 @@ class _PantryTrackerPageState extends State<PantryTrackerPage> {
   void _showSnack(String message, {bool isError = false}) {
     // Halaman bisa sudah ditutup (pindah tab) saat permintaan selesai
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: isError
-              ? PantryColors.deepRed
-              : PantryColors.darkGreen,
-        ),
-      );
+    showTopSnackBar(
+      context,
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError
+            ? PantryColors.deepRed
+            : PantryColors.darkGreen,
+      ),
+    );
   }
 
   Future<void> _addItem() async {

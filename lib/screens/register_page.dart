@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class RegisterPage extends StatefulWidget {
   final VoidCallback? onRegisterSuccess;
@@ -31,14 +32,13 @@ class _RegisterPageState extends State<RegisterPage> {
   }
 
   void _showMessage(String message, {bool success = false}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Color(success ? 0xFF264736 : 0xFF7A1A0F),
-        ),
-      );
+    showTopSnackBar(
+      context,
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Color(success ? 0xFF264736 : 0xFF7A1A0F),
+      ),
+    );
   }
 
   Future<void> _handleRegister() async {

@@ -7,6 +7,7 @@ import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
 import 'package:leftover_mobile/services/recipe/recipe_service.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class FavoritPage extends StatefulWidget {
   const FavoritPage({super.key});
@@ -229,14 +230,13 @@ class _FavoritPageState extends State<FavoritPage> {
   }
 
   void _showMessage(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: isError ? _darkRed : _darkGreen,
-        ),
-      );
+    showTopSnackBar(
+      context,
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? _darkRed : _darkGreen,
+      ),
+    );
   }
 
   @override

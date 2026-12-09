@@ -9,6 +9,7 @@ import 'package:leftover_mobile/widgets/shopping/shopping_colors.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_filter_tabs.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_header.dart';
 import 'package:leftover_mobile/widgets/shopping/shopping_item_tile.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 /// Membuat [ShoppingService] dari token login. Bisa diganti saat pengujian.
 typedef ShoppingServiceFactory = ShoppingService Function(String token);
@@ -106,16 +107,15 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: isError
-              ? ShoppingColors.danger
-              : ShoppingColors.success,
-        ),
-      );
+    showTopSnackBar(
+      context,
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError
+            ? ShoppingColors.danger
+            : ShoppingColors.success,
+      ),
+    );
   }
 
   void _handleError(String action, Object error) {

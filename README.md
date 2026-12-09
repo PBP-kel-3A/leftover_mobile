@@ -214,3 +214,10 @@ Karena itu, AI saya gunakan sebagai alat bantu selama proses pengembangan, bukan
 
 Link Chat: https://docs.google.com/document/d/192XawJwxvNmgVdNN0vHBI7s8IS2gdPEtadKU2G1rGzI/edit?usp=sharing
 </details>
+
+<details><summary><h3>KARYN ISABELLE DEXTER - 2506656860</h3></summary>
+Pada pengerjaan fitur Smart Shopping List, aku bertanggung jawab menentukan fitur apa saja yang perlu diimplementasikan serta kebutuhan yang harus dipenuhi agar fitur dapat berjalan sesuai dengan tujuan yang diinginkan. Aku berusaha mengerjakan implementasi kodenya sendiri berdasarkan kebutuhan yang telah ditentukan.
+
+Karena masih cukup baru dalam mengenal Flutter, aku banyak menggunakan AI untuk bertanya mengenai konsep-konsep dasar Flutter, cara kerja komponen tertentu, serta bagaimana konsep tersebut dapat diterapkan dalam pengembangan fitur. Ketika menemukan bagian yang belum aku pahami atau mengalami kesulitan dalam menentukan cara implementasinya, aku menggunakan AI untuk mendapatkan penjelasan dan arahan, kemudian mencoba menerapkannya dalam kode yang aku kerjakan.
+
+Selain itu, AI juga digunakan untuk membantu membuat unit test pada fitur Smart Shopping List. Penggunaan AI selama proses pengembangan terutama ditujukan untuk membantu memahami konsep Flutter, mencari solusi ketika mengalami kendala, dan mendukung proses pengujian fitur. Meskipun demikian, aku tetap terlibat dalam menentukan kebutuhan fitur dan mengerjakan implementasinya secara mandiri dengan bantuan AI ketika diperlukan.

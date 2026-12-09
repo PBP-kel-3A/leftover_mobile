@@ -460,26 +460,6 @@ class _LoginPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.lock_outline, size: 52, color: ShoppingColors.muted),
-          const SizedBox(height: 12),
-          const Text(
-            'Please log in to use Smart Shopping List.',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 15, color: ShoppingColors.muted),
-          ),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: onLogin,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: ShoppingColors.green,
-              foregroundColor: Colors.white,
-              shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(28),

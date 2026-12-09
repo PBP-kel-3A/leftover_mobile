@@ -5,6 +5,7 @@ import 'package:leftover_mobile/screens/main_screen.dart';
 import 'package:leftover_mobile/screens/register_page.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class LoginPage extends StatefulWidget {
   final VoidCallback? onLoginSuccess;
@@ -31,14 +32,13 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showMessage(String message, {bool success = false}) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(message),
-          backgroundColor: Color(success ? 0xFF264736 : 0xFF7A1A0F),
-        ),
-      );
+    showTopSnackBar(
+      context,
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Color(success ? 0xFF264736 : 0xFF7A1A0F),
+      ),
+    );
   }
 
   Future<void> _handleLogin() async {

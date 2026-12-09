@@ -11,6 +11,7 @@ import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/config.dart';
 import 'package:leftover_mobile/models/review.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
+import 'package:leftover_mobile/widgets/top_snack_bar.dart';
 
 class ReviewSection extends StatefulWidget {
   final int recipeId;
@@ -78,7 +79,8 @@ class _ReviewSectionState extends State<ReviewSection> {
 
   void _notify(String message, {bool success = false}) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
+    showTopSnackBar(
+      context,
       SnackBar(
         content: Text(message),
         backgroundColor: success

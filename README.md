@@ -5,7 +5,7 @@
 LeftOver adalah aplikasi mobile rekomendasi resep yang membantu mahasiswa, anak kos, dan keluarga memanfaatkan bahan makanan yang tersisa sebelum kedaluwarsa atau terbuang. Aplikasi ini terintegrasi langsung dengan platform web LeftOver.
 
 
-[**Website LeftOver**](https://raffa-zia-leftover.pws.cs.ui.ac.id) ·[**Desain Figma**](https://www.figma.com/design/MVE4zOAzM8PyQj1AfHIKZM/LeftOver?node-id=1-2&t=YFxZ7RLrrGsnCGk6-1) · [**Tautan APK**](https://github.com/PBP-kel-3A/leftover_mobile/releases/tag/v1.0.0) 
+[**Website LeftOver**](https://raffa-zia-leftover.pws.cs.ui.ac.id) ·[**Desain Figma**](https://www.figma.com/design/MVE4zOAzM8PyQj1AfHIKZM/LeftOver?node-id=1-2&t=YFxZ7RLrrGsnCGk6-1) · [**Tautan APK**](https://github.com/PBP-kel-3A/leftover_mobile/releases/tag/v1.1.0) 
 
 ## Video Promosi
 https://drive.google.com/drive/folders/1EcbJ0vSl74xC9pDu73RPeIJ3RePkh-Wv

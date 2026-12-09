@@ -178,3 +178,39 @@ flutter test test/pantry_test.dart
 # Django (di folder LeftOver)
 python manage.py test pantry
 ```
+
+---
+
+## AI Disclosure
+<details><summary><h3>ZULFA RAHMI NASUTION - 2506598324</h3></summary>
+
+Selama mengembangkan modul Pantry Tracker pada aplikasi mobile, saya menggunakan AI tools berupa Claude (Anthropic) melalui Claude Code untuk membantu proses pengembangan. AI ini digunakan untuk mengubah halaman Pantry dari Django ke Flutter, menghubungkan aplikasi dengan REST API menggunakan autentikasi token, membuat splash screen dan ikon aplikasi, serta membantu menulis dan menjalankan test.
+
+1. Keterbatasan AI
+
+Dalam proses pengembangan, ada beberapa hal yang menunjukkan bahwa AI masih memiliki keterbatasan dan tidak selalu memberikan hasil yang tepat.
+
+- AI tidak selalu mengetahui kondisi terbaru repositori kelompok. Sebagai contoh, AI sempat menyatakan bahwa splash screen belum tersedia di branch `main`, padahal perubahan tersebut sudah di-merge. Setelah diperiksa, ternyata branch `main` di lokal saya belum di-pull.
+- AI pernah membuat commit di branch yang kurang tepat, sehingga perubahan Pantry justru masuk ke branch `feat/splash-screen`. Akibatnya, riwayat commit perlu diperiksa dan dirapikan kembali.
+- Kode yang dihasilkan AI terkadang belum memperhitungkan kondisi tertentu (*edge cases*). Salah satu contohnya adalah fitur saran nama bahan yang sempat tidak menampilkan hasil ketika teks yang diketik sama persis dengan salah satu saran, seperti "egg".
+- AI juga tidak selalu bisa langsung menemukan sumber masalah pada konfigurasi. Misalnya, aplikasi Flutter Web sempat gagal terhubung ke server karena pengaturan CORS Django hanya mengizinkan port 3000.
+- Pada pengujian Django, beberapa test sempat gagal karena cache daftar bahan dari TheMealDB terbawa dari satu test ke test lainnya. Masalah ini tidak berasal dari kode Pantry, tetapi baru diketahui setelah seluruh test dijalankan secara bersamaan.
+
+2. Perbaikan yang Dilakukan Secara Manual
+
+Untuk memastikan hasil pengembangan tetap sesuai dengan kebutuhan proyek, saya melakukan beberapa pemeriksaan dan penyesuaian secara langsung.
+
+- Memeriksa hasil implementasi UI melalui Chrome dan Android Emulator, kemudian meminta AI melakukan revisi jika tampilannya belum sesuai. Beberapa bagian yang disesuaikan antara lain lengkungan border tabel bahan, susunan kartu ringkasan agar tampil vertikal di layar HP, tombol Clear, dan bentuk tombol Add Ingredient.
+- Menentukan sendiri beberapa keputusan desain agar tampilan Pantry Tracker tetap konsisten dengan modul lainnya. Contohnya, menyamakan tampilan halaman sebelum login dengan modul Favorites dan menggunakan bahasa Inggris sebagai bahasa utama aplikasi.
+- Memeriksa kembali setiap commit yang dibuat oleh AI. Jika ada commit yang tidak sesuai, saya membatalkannya dan melakukan commit serta push sendiri secara bertahap agar perubahan lebih mudah dipantau.
+- Menyelesaikan *merge conflict* melalui GitHub dengan menggabungkan perubahan dari anggota kelompok lain dan perubahan yang saya buat, bukan sekadar memilih salah satu versi.
+- Menjalankan kembali seluruh test Flutter dan Django setelah melakukan perbaikan untuk memastikan perubahan yang dilakukan tidak menyebabkan masalah pada fitur lainnya.
+
+3. Kesimpulan
+
+Dari proses pengembangan ini, saya merasa Claude cukup membantu mempercepat pekerjaan, terutama dalam penulisan kode, debugging, dan pengujian. Namun, hasil yang diberikan AI tidak selalu bisa langsung digunakan karena masih ada kemungkinan kesalahan, baik dari sisi implementasi maupun pemahaman terhadap kondisi proyek.
+
+Karena itu, AI saya gunakan sebagai alat bantu selama proses pengembangan, bukan sebagai pengganti peran developer. Setiap hasil yang diberikan tetap perlu diperiksa, diuji secara langsung, dan disesuaikan dengan kebutuhan Pantry Tracker serta struktur proyek LeftOver sebelum akhirnya digabungkan ke repositori.
+
+Link Chat: https://docs.google.com/document/d/192XawJwxvNmgVdNN0vHBI7s8IS2gdPEtadKU2G1rGzI/edit?usp=sharing
+</details>

@@ -5,9 +5,8 @@ import 'package:leftover_mobile/screens/login_page.dart';
 Future<bool> openLoginForResult(BuildContext context) async {
   final result = await Navigator.of(context).push<bool>(
     MaterialPageRoute<bool>(
-      builder: (routeContext) => LoginPage(
-        onLoginSuccess: () => Navigator.of(routeContext).pop(true),
-      ),
+      builder: (routeContext) =>
+          LoginPage(onLoginSuccess: () => Navigator.of(routeContext).pop(true)),
     ),
   );
   return result == true;

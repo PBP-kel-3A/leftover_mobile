@@ -18,7 +18,12 @@ class ReviewSection extends StatefulWidget {
   final String? authToken;
   final Future<void> Function()? onAuthenticated;
 
-  const ReviewSection({super.key, required this.recipeId, this.onAuthenticated, this.authToken});
+  const ReviewSection({
+    super.key,
+    required this.recipeId,
+    this.onAuthenticated,
+    this.authToken,
+  });
 
   @override
   State<ReviewSection> createState() => _ReviewSectionState();

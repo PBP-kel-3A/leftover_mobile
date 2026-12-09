@@ -41,7 +41,7 @@ class ShoppingService {
       () => _client.get(Uri.parse(shoppingUrl), headers: _headers),
     );
     if (data is! List) {
-      throw const ShoppingApiException('Format data tidak valid.');
+      throw const ShoppingApiException('Invalid data format.');
     }
     return data
         .map((e) => ShoppingItem.fromJson(e as Map<String, dynamic>))
@@ -74,7 +74,7 @@ class ShoppingService {
     final data = await _post(shoppingTransferUrl);
     final movedIds = (data as Map<String, dynamic>)['moved_ids'];
     if (movedIds is! List) {
-      throw const ShoppingApiException('Format data tidak valid.');
+      throw const ShoppingApiException('Invalid data format.');
     }
     return movedIds.cast<int>();
   }
@@ -97,7 +97,7 @@ class ShoppingService {
       response = await request();
     } catch (_) {
       throw const ShoppingApiException(
-        'Gagal terhubung ke server. Periksa koneksi internet kamu.',
+        'Unable to connect to the server. Check your internet connection.',
       );
     }
 
@@ -120,9 +120,9 @@ class ShoppingService {
   /// `{"detail": "..."}`, atau `{"name": ["..."]}`.
   String _errorMessage(int statusCode, dynamic data) {
     if (statusCode == 401 || statusCode == 403) {
-      return 'Sesi login berakhir. Silakan login ulang.';
+      return 'Your session has expired. Please log in again.';
     }
-    if (statusCode == 404) return 'Barang tidak ditemukan.';
+    if (statusCode == 404) return 'Item not found.';
     if (data is Map) {
       final message = data['error'] ?? data['detail'];
       if (message is String && message.isNotEmpty) return message;
@@ -130,6 +130,6 @@ class ShoppingService {
         if (value is List && value.isNotEmpty) return value.first.toString();
       }
     }
-    return 'Terjadi kesalahan pada server ($statusCode).';
+    return 'Something went wrong on the server ($statusCode).';
   }
 }

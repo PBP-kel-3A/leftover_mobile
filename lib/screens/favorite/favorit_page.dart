@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/favorite.dart';
 import 'package:leftover_mobile/screens/recipe/recipe_detail_page.dart';
-import 'package:leftover_mobile/screens/login_page.dart';
+import 'package:leftover_mobile/services/login_navigation.dart';
 import 'package:leftover_mobile/services/api_client.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/favorite_service.dart';
@@ -103,17 +103,9 @@ class _FavoritPageState extends State<FavoritPage> {
   }
 
   Future<void> _openLogin() async {
-    await Navigator.push<void>(
-      context,
-      MaterialPageRoute<void>(
-        builder: (_) => LoginPage(
-          onLoginSuccess: () {
-            Navigator.of(context).pop();
-            _initialize();
-          },
-        ),
-      ),
-    );
+    final loggedIn = await openLoginForResult(context);
+    if (!mounted || !loggedIn) return;
+    await _initialize();
   }
 
   Future<void> _editNote(Favorite favorite) async {

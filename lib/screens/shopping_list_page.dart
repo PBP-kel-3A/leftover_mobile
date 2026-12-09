@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:leftover_mobile/models/shopping_item.dart';
-import 'package:leftover_mobile/screens/login_page.dart';
+import 'package:leftover_mobile/services/login_navigation.dart';
 import 'package:leftover_mobile/services/auth_storage.dart';
 import 'package:leftover_mobile/services/shopping_service.dart';
 import 'package:leftover_mobile/theme/app_design.dart';
@@ -280,14 +280,8 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
   }
 
   Future<void> _openLogin() async {
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (routeContext) =>
-            LoginPage(onLoginSuccess: () => Navigator.pop(routeContext)),
-      ),
-    );
-    if (!mounted) return;
+    final loggedIn = await openLoginForResult(context);
+    if (!mounted || !loggedIn) return;
     setState(() => _checkingAuth = true);
     await _loadToken();
   }

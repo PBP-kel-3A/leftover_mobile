@@ -5,7 +5,10 @@
 LeftOver adalah aplikasi mobile rekomendasi resep yang membantu mahasiswa, anak kos, dan keluarga memanfaatkan bahan makanan yang tersisa sebelum kedaluwarsa atau terbuang. Aplikasi ini terintegrasi langsung dengan platform web LeftOver.
 
 
-[**Website LeftOver**](https://raffa-zia-leftover.pws.cs.ui.ac.id) ·[**Desain Figma**](https://www.figma.com/design/MVE4zOAzM8PyQj1AfHIKZM/LeftOver?node-id=1-2&t=YFxZ7RLrrGsnCGk6-1) · [**Tautan APK**](#) *(Menyusul setelah Checkpoint 1)*
+[**Website LeftOver**](https://raffa-zia-leftover.pws.cs.ui.ac.id) ·[**Desain Figma**](https://www.figma.com/design/MVE4zOAzM8PyQj1AfHIKZM/LeftOver?node-id=1-2&t=YFxZ7RLrrGsnCGk6-1) · [**Tautan APK**](https://github.com/PBP-kel-3A/leftover_mobile/releases/tag/v1.0.0) 
+
+## Video Promosi
+https://drive.google.com/drive/folders/1EcbJ0vSl74xC9pDu73RPeIJ3RePkh-Wv
 
 ---
 
@@ -78,6 +81,145 @@ Data utama aplikasi mobile LeftOver (Flutter) disimpan pada backend situs web (D
 
 ---
 
+## Instalasi dan Menjalankan Aplikasi
+
+LeftOver Mobile dapat digunakan dengan memasang APK yang telah dirilis atau dijalankan langsung dari source code untuk keperluan pengembangan.
+
+### 1. Instalasi melalui APK
+
+Untuk pengguna yang ingin langsung mencoba aplikasi:
+
+1. Buka [GitHub Releases - LeftOver Mobile v1.0.0](https://github.com/PBP-kel-3A/leftover_mobile/releases/tag/v1.0.0).
+2. Pada bagian **Assets**, unduh file APK yang tersedia.
+3. Buka file APK melalui perangkat Android.
+4. Jika muncul permintaan izin, izinkan instalasi aplikasi dari sumber tersebut melalui pengaturan Android.
+5. Lanjutkan instalasi, kemudian buka aplikasi LeftOver.
+
+Pastikan perangkat Android kompatibel dengan versi aplikasi yang dirilis.
+
+### 2. Menjalankan dari Source Code
+
+#### Prasyarat
+
+Sebelum menjalankan proyek, pastikan perangkat pengembangan telah memiliki:
+
+- **Git**, untuk mengambil source code repository.
+- **Flutter SDK** dan Dart SDK.
+- **Android Studio** beserta Android SDK, jika ingin menjalankan aplikasi pada Android Emulator atau perangkat fisik.
+- **Google Chrome**, jika ingin menjalankan aplikasi melalui Flutter Web.
+
+Periksa konfigurasi Flutter dengan perintah:
+
+```bash
+flutter doctor
+```
+
+#### Langkah Instalasi
+
+1. Clone repository LeftOver Mobile:
+
+```bash
+git clone https://github.com/PBP-kel-3A/leftover_mobile.git
+```
+
+2. Masuk ke direktori proyek:
+
+```bash
+cd leftover_mobile
+```
+
+3. Unduh dependency yang dibutuhkan:
+
+```bash
+flutter pub get
+```
+
+4. Periksa perangkat yang tersedia:
+
+```bash
+flutter devices
+```
+
+#### Menjalankan Aplikasi
+
+**Menggunakan Google Chrome (Flutter Web)**
+
+Jalankan aplikasi pada port `3000`:
+
+```bash
+flutter run -d chrome --web-port=3000
+```
+
+**Menggunakan Android Emulator atau Perangkat Android**
+
+Pastikan emulator sudah berjalan atau perangkat Android telah terhubung, kemudian jalankan:
+
+```bash
+flutter run
+```
+
+Jika terdapat lebih dari satu perangkat, tentukan device ID berdasarkan hasil `flutter devices`:
+
+```bash
+flutter run -d <device-id>
+```
+
+#### Membuat APK Release Secara Lokal
+
+Untuk menghasilkan APK release dari source code, jalankan:
+
+```bash
+flutter build apk --release
+```
+
+File APK hasil build secara default tersedia pada:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+### 3. Koneksi ke Backend
+
+Aplikasi mobile terhubung ke backend Django melalui REST API yang telah tersedia pada server PWS. Oleh karena itu, untuk penggunaan aplikasi dengan backend tersebut, pengguna tidak perlu menjalankan server Django secara lokal.
+
+---
+
+## Continuous Integration / Continuous Delivery (CI/CD)
+
+Proyek LeftOver Mobile menggunakan **GitHub Actions** untuk menjalankan proses otomatisasi pengembangan aplikasi melalui workflow yang tersimpan pada repository.
+
+- **Continuous Integration (CI):** Membantu memeriksa perubahan kode secara konsisten melalui tahapan otomatis yang didefinisikan pada workflow, seperti analisis kode atau pengujian.
+- **Continuous Delivery (CD):** Membantu menyiapkan hasil build aplikasi agar dapat diunduh dan didistribusikan, misalnya dalam bentuk file APK.
+
+### Alur CI/CD
+
+Secara umum, alur otomatisasi pada repository adalah sebagai berikut:
+
+1. Developer melakukan perubahan kode dan mengirimkannya ke repository GitHub.
+2. GitHub Actions menjalankan workflow berdasarkan pemicu (*trigger*) yang ditentukan pada konfigurasi workflow.
+3. Workflow menjalankan job dan tahapan yang telah didefinisikan, seperti pemeriksaan kode, pengujian, dan build APK.
+4. Jika proses build berhasil dan workflow mengunggah hasilnya, file APK dapat diunduh melalui bagian **Artifacts** pada halaman workflow run.
+5. Untuk distribusi versi aplikasi, APK dapat dilampirkan sebagai asset pada **GitHub Releases**, seperti release `v1.0.0`.
+
+### Mengunduh APK dari GitHub Actions Artifacts
+
+1. Buka repository [LeftOver Mobile](https://github.com/PBP-kel-3A/leftover_mobile).
+2. Pilih tab **Actions**.
+3. Pilih workflow run yang ingin diperiksa dan pastikan statusnya berhasil.
+4. Buka halaman detail workflow run tersebut.
+5. Pada bagian **Artifacts**, pilih artifact APK yang tersedia untuk mengunduh hasil build.
+
+### GitHub Actions Artifacts dan GitHub Releases
+
+Keduanya memiliki fungsi yang berbeda:
+
+- **GitHub Actions Artifacts:** Menyimpan file keluaran dari suatu workflow run, misalnya APK hasil build. File ini berkaitan dengan workflow run yang menghasilkannya.
+- **GitHub Releases:** Menyediakan distribusi versi aplikasi yang dapat diakses pengguna. APK dapat dilampirkan sebagai asset pada release tertentu, misalnya `v1.0.0`.
+
+> Detail trigger, nama workflow, job, perintah pengujian, dan nama artifact mengikuti konfigurasi file GitHub Actions pada repository. Penjelasan di atas menggambarkan alur penggunaan CI/CD; rincian setiap tahapan perlu disesuaikan dengan file workflow yang benar-benar digunakan.
+
+---
+
 ## Dokumentasi Tampilan Aplikasi
 
 Bagian ini menampilkan dokumentasi visual antarmuka LeftOver Mobile beserta gambaran singkat alur penggunaan setiap fitur. Seluruh screenshot disimpan pada direktori `Docs/img/`.
@@ -145,6 +287,9 @@ Resep yang telah ditambahkan akan muncul pada halaman *My Favorite Recipes*. Pen
 Pengguna dapat menambahkan dan mengedit *personal notes* pada setiap resep favorit. Catatan ini dapat digunakan untuk menyimpan pengingat atau penyesuaian pribadi saat memasak resep tersebut.
 
 ![Favorite Recipes - Personal Notes](Docs/img/Personal-Notes-Favorite.jpeg)
+
+### 6. Login Page
+![Overview - Login Page](Docs/img/Login-Page.png)
 
 ---
 
@@ -507,7 +652,7 @@ python manage.py test reviews
 
 ## Detail Fitur: *Authentication*
 
-**Penanggung jawab:** Elisia Catherine - 2506533570
+**Penanggung jawab:** Elisia Catherine - 2506533570 dan Raffa Zia Arya Putra - 2506619285
 
 Authentication memungkinkan pengguna membuat akun, masuk ke aplikasi, mengakses fitur personal, dan keluar dari akun. Flutter terintegrasi dengan database pengguna Django yang sama dengan situs web LeftOver.
 
@@ -524,6 +669,180 @@ Authentication memungkinkan pengguna membuat akun, masuk ke aplikasi, mengakses 
 - **Penanganan Error:** Aplikasi memberikan umpan balik ketika kredensial atau data registrasi tidak valid.
 
 Implementasi autentikasi terintegrasi dengan Pantry Tracker, Smart Shopping List, Favorite Recipes, Recipe Catalog, serta Reviews and Ratings untuk memberikan pengalaman pengguna yang konsisten antarmodul.
+
+
+## Detail Fitur: *Smart Shopping List*
+
+**Penanggung jawab:** Karyn Isabelle Dexter - 2506656860
+
+Smart Shopping List membantu pengguna mencatat bahan makanan yang perlu dibeli agar belanja lebih terarah dan tidak membeli barang yang tidak dibutuhkan. Setiap barang dapat dicoret setelah dibeli, lalu barang yang sudah dibeli dapat langsung dipindahkan ke Pantry Tracker tanpa perlu dicatat ulang.
+
+Data daftar belanja disimpan di database Django dan hanya bisa diakses oleh pemiliknya melalui REST API. Aplikasi Flutter menampilkan daftar tersebut dan mengirimkan setiap perubahan ke server.
+
+### Fitur
+
+- **Login:** Daftar belanja hanya dapat digunakan oleh pengguna yang sudah login. Pengguna yang belum login akan melihat tombol **Login**, dan setelah berhasil login daftar belanja langsung ditampilkan.
+- **Tambah Barang:** Pengguna mengisi nama bahan (wajib) dan jumlahnya (opsional, mis. `1 pcs`). Jika nama barang sudah ada di daftar (tidak peka huruf besar/kecil, mis. `tahu`/`Tahu`/`TAHU`), jumlahnya akan digabung ke barang lama, bukan dibuat barang baru:
+  - Satuan sama dijumlahkan: `1 botol` + `2 Botol` → `3 botol`
+  - Satuan berbeda digabung apa adanya: `1 kg` + `500 gr` → `1 kg + 500 gr`
+- **Tandai Sudah Dibeli:** Setiap barang memiliki *checkbox* untuk mencoret barang yang sudah dibeli. Tampilan langsung berubah saat dicentang, dan akan dikembalikan seperti semula jika server gagal menyimpan perubahan.
+- **Filter Status:** Tab *Semua*, *Belum Dibeli*, dan *Sudah Dibeli* menampilkan barang sesuai statusnya beserta jumlah barang di setiap tab.
+- **Hapus Barang:** Pengguna dapat menghapus barang dari daftar melalui ikon hapus pada setiap barang.
+- **Pindahkan ke Pantry Tracker:** Tombol *Pindahkan tercoret ke stok dapur* memindahkan semua barang yang sudah dibeli ke Pantry Tracker setelah pengguna menyetujui konfirmasi. Barang tersebut kemudian dihapus dari daftar belanja dan diberi perkiraan tanggal kedaluwarsa 7 hari yang bisa diubah di Pantry.
+
+### Data Barang Belanja (`ShoppingItem`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `name` | teks (maks. 100) | Nama barang, wajib diisi |
+| `quantity` | teks (maks. 50), opsional | Jumlah beserta satuan, mis. `2 botol` |
+| `is_purchased` | boolean | Status sudah dibeli (default `false`) |
+
+Field yang hanya dibaca (diisi server): `id`, `created_at`, `updated_at`.
+
+### Contoh Pemakaian API
+
+Semua endpoint Shopping List memerlukan token login di header:
+
+```http
+Authorization: Token <token-dari-/api/auth/login/>
+```
+
+**Tambah barang**
+
+```http
+POST /api/shopping/
+Content-Type: application/json
+
+{ "name": "Tahu", "quantity": "2 pcs" }
+```
+
+**Centang / batal centang barang**
+
+```http
+POST /api/shopping/<id>/toggle/
+```
+
+**Pindahkan barang yang sudah dibeli ke Pantry**
+
+```http
+POST /api/shopping/transfer/
+```
+
+**Kode status yang dipakai:** `200`/`201` berhasil, `400` data tidak valid, `401` belum login, `404` barang tidak ditemukan atau milik user lain.
+
+### Struktur Kode
+
+**Flutter (repositori ini)**
+
+| File | Isi |
+|---|---|
+| `lib/screens/shopping_list_page.dart` | Halaman utama daftar belanja |
+| `lib/widgets/shopping/` | Komponen halaman: header & tombol pindah ke Pantry, form tambah, tab filter, item daftar |
+| `lib/services/shopping_service.dart` | Pemanggilan API daftar belanja |
+| `lib/models/shopping_item.dart` | Model `ShoppingItem` |
+| `test/shopping/` | Unit & widget test Shopping List |
+
+**Django ([PBP-kel-3A/LeftOver](https://github.com/PBP-kel-3A/LeftOver))**
+
+| File | Isi |
+|---|---|
+| `shopping/models.py` | Model `ShoppingItem` |
+| `shopping/api_views.py`, `shopping/api_urls.py` | Endpoint REST API untuk Flutter |
+| `shopping/serializers.py` | Validasi & format JSON barang belanja |
+| `shopping/services.py` | Penggabungan jumlah barang & pemindahan barang ke Pantry Tracker |
+| `shopping/tests.py` | Test halaman web dan API |
+
+### Menjalankan Test
+
+```bash
+# Flutter
+flutter test test/shopping
+
+# Django (di folder LeftOver)
+python manage.py test shopping
+```
+
+---
+
+## Detail Fitur: *Favorite Recipes*
+
+**Penanggung jawab:** Alya Tsabita Imani - 2506620192
+
+Favorite Recipes memungkinkan pengguna menyimpan resep yang ingin dimasak atau dilihat kembali. Fitur ini terhubung dengan akun pengguna dan REST API, sehingga daftar favorit serta catatan personal disimpan di server, bukan hanya di perangkat.
+
+### Fitur
+
+- **Login:** Daftar favorit memerlukan akun. Pengguna yang belum login akan diarahkan untuk login sebelum dapat melihat atau mengelola favorit.
+- **Tambah dan Hapus Favorit:** Pengguna dapat menekan ikon hati pada kartu resep di katalog untuk menyimpan resep. Resep dapat dihapus dari halaman Favorite setelah konfirmasi.
+- **Daftar dan Pencarian:** Menampilkan resep favorit dalam kartu dua kolom, termasuk gambar, nama, kategori, rating rata-rata, jumlah ulasan, dan jumlah bahan. Pengguna dapat mencari resep berdasarkan nama.
+- **Personal Notes:** Pengguna dapat menambahkan atau mengubah catatan untuk setiap resep favorit. Catatan disimpan ke API dan tetap tersedia saat daftar dimuat kembali.
+- **Detail Resep:** Tombol pada kartu membuka halaman detail resep.
+- **Status Halaman:** Halaman menampilkan status memuat, pesan ketika belum ada favorit atau hasil pencarian, pesan kesalahan, dan aksi untuk mencoba memuat ulang.
+
+### Data Favorit (`Favorite`)
+
+| Field | Tipe | Keterangan |
+|---|---|---|
+| `id` | integer | ID data favorit; dipakai untuk mengubah catatan atau menghapus favorit |
+| `recipe` | objek `Recipe` | Resep yang disimpan, termasuk nama, gambar, kategori, dan bahan yang dikembalikan API |
+| `personal_note` | teks | Catatan personal pengguna; boleh kosong |
+| `created_at` | tanggal dan waktu | Waktu favorit dibuat |
+| `avg_rating` | desimal, opsional | Rating rata-rata ulasan resep |
+| `review_count` | integer | Jumlah ulasan resep |
+
+### Contoh Pemakaian API
+
+Semua endpoint Favorite memerlukan token login pada header:
+
+```http
+Authorization: Token <token-dari-/api/auth/login/>
+```
+
+**Lihat daftar favorit** (opsional: `?search=` atau `?category=`)
+
+```http
+GET /api/favorites/
+```
+
+**Tambahkan resep ke favorit**
+
+```http
+POST /api/favorites/
+Content-Type: application/json
+
+{
+  "recipe_id": 12,
+  "personal_note": "Kurangi rasa pedas"
+}
+```
+
+**Lihat, ubah catatan, atau hapus favorit** (`<id>` adalah ID favorit)
+
+```http
+GET /api/favorites/<id>/
+PATCH /api/favorites/<id>/
+DELETE /api/favorites/<id>/
+```
+
+Isi permintaan untuk mengubah catatan:
+
+```json
+{ "personal_note": "Tambahkan lebih banyak kecap" }
+```
+
+### Struktur Kode
+
+| File | Isi |
+|---|---|
+| `lib/screens/favorite/favorit_page.dart` | Halaman daftar Favorite, pencarian, kartu resep, personal notes, dan status halaman |
+| `lib/screens/favorit_page.dart` | Jalur import lama yang meneruskan ke halaman Favorite |
+| `lib/services/favorite_service.dart` | Pemanggilan API untuk daftar, tambah, detail, ubah catatan, dan hapus Favorite |
+| `lib/models/favorite.dart` | Model data Favorite dan ringkasan rating |
+| `lib/screens/recipe/katalog_resep_page.dart` | Tombol hati untuk menambah atau menghapus resep dari Favorite |
+| `lib/services/recipe/recipe_service.dart` | Memuat data resep untuk melengkapi jumlah bahan pada kartu Favorite |
+
+---
 
 ## AI Disclosure
 <details><summary><h3>ZULFA RAHMI NASUTION - 2506598324</h3></summary>
@@ -610,3 +929,29 @@ Secara keseluruhan, ChatGPT membantu mempercepat proses pengembangan, terutama d
 
 Link Chat: https://docs.google.com/document/d/1O6qlCg2jeWsCib2IHGKQHAGLmajvzXnzSFuUMdIg7Iw/edit?usp=sharing
 </details>
+
+<details><summary><h3>ALYA TSABITA IMANI - 2506620192</h3></summary>
+
+Dalam mengembangkan modul Favorite Recipes, saya menggunakan AI berbasis GPT melalui Codex sebagai rekan bantu untuk memahami struktur kode yang sudah ada, mengimplementasikan dan merapikan tampilan halaman, serta menelusuri alur integrasi dengan API. Saya menentukan kebutuhan dan arah desain, kemudian menggunakan percakapan dengan AI untuk mengiterasi bagian-bagian yang belum sesuai.
+
+1. Keterbatasan AI
+
+- AI tidak selalu memiliki informasi terbaru tentang branch remote. Saran terkait `fetch`, `pull`, dan status branch perlu dicocokkan lagi dengan output Git terbaru dari terminal lokal.
+- Saat terjadi merge conflict, pilihan *current* dan *incoming* bergantung pada branch yang sedang aktif. AI perlu konteks arah merge dan isi kedua versi sebelum dapat menyarankan resolusi yang tepat.
+- Respons Favorite dapat memuat objek resep tanpa daftar bahan yang lengkap. Akibatnya, jumlah bahan pada kartu sempat terbaca nol; implementasi kemudian mengambil data resep dari API resep sebagai pelengkap.
+- Usulan tata letak dari AI tidak selalu langsung sesuai dengan tampilan yang diinginkan. Ukuran card, jarak antar teks, bayangan, tipografi, dan posisi tombol perlu beberapa kali disesuaikan berdasarkan arahan serta referensi visual yang saya berikan.
+
+2. Perbaikan dan Keputusan yang Dilakukan Secara Manual
+
+- Menentukan arah desain melalui referensi gambar dan memberi arahan revisi untuk floating navigation, kartu Home dan Favorite, personal notes, warna, ukuran, jarak, serta font.
+- Memeriksa hasil perubahan dengan membandingkannya terhadap tampilan yang diinginkan, lalu meminta penyesuaian ketika masih ada bagian yang terlalu renggang atau tidak konsisten.
+- Menjalankan perintah Git sendiri untuk memeriksa status, commit, fetch, dan merge. Saya juga memberikan konteks branch serta tampilan conflict agar resolusinya mengikuti tujuan penggabungan ke `main`.
+- Memeriksa kembali informasi Favorite yang ditampilkan, terutama rating, jumlah ulasan, catatan personal, dan jumlah bahan dari API.
+
+3. Kesimpulan
+
+AI membantu saya mempercepat penelusuran kode, implementasi UI, dan pemahaman alur API serta Git. Namun, keputusan fitur dan desain tetap saya arahkan, dan hasil AI perlu dicocokkan dengan kode, respons API, kondisi branch, serta tampilan aplikasi. Perubahan tampilan juga tetap perlu diperiksa dan diuji di aplikasi sebelum dianggap selesai.
+
+link chat : https://chatgpt.com/share/6b19698a-8b20-83ec-8a08-d87956de5bf5 
+
+<details>
